@@ -1,0 +1,341 @@
+# Block Cipher Encryption System – Secure Client-Server Transfer (AES-256-GCM)
+
+A working client-server application in which a **client encrypts messages and files with
+the AES block cipher in GCM mode**, sends **only ciphertext** over a TCP connection, and the
+**server decrypts and verifies** the data and proves it recovered the exact original plaintext.
+
+| Feature | Implementation |
+|---|---|
+| Block cipher | **AES-256** (FIPS-197) |
+| Mode of operation | **GCM** (NIST SP 800-38D): confidentiality + integrity (AEAD) |
+| Key exchange | Ephemeral **X25519** Diffie-Hellman, a new key for every session (forward secrecy) |
+| Server authentication | **Ed25519** signature, server public key pinned by the client (stops man-in-the-middle) |
+| Key derivation | **HKDF-SHA256** → two separate AES-256 keys (client→server, server→client) |
+| Nonce / IV | 96-bit, `direction prefix (4 B) ‖ 64-bit counter`, **never repeats** under a key |
+| Extra protection | Replay/reorder detection, header authenticated as AAD, size limits, path-traversal filtering |
+| Interfaces | Console server, command-line client, **Tkinter GUI client** |
+| Teaching | `aes_explained.py`: AES and GCM implemented from scratch, traced round by round |
+
+---
+
+## 1. Architecture and technology choices
+
+```
+┌──────────────────────── CLIENT ────────────────────────┐            ┌──────────────────────── SERVER ────────────────────────┐
+│ gui_client.py / client.py   (user interface)           │            │ server.py  (multi-threaded TCP server)                 │
+│        │ plaintext                                     │            │        ▲ plaintext + SHA-256 check                     │
+│ securechat/client_core.py   SecureClient               │            │ FileReceiver (stream to disk, verify size & hash)      │
+│        │                                               │            │        ▲                                               │
+│ securechat/protocol.py      handshake + SecureChannel  │   TCP      │ securechat/protocol.py   handshake + SecureChannel     │
+│ securechat/crypto_engine.py AES-256-GCM RecordCipher ──┼──cipher───▶│ securechat/crypto_engine.py  verify tag → decrypt      │
+│                             X25519 / HKDF / Ed25519    │◀──text─────┤                              (encrypted ACK back)      │
+└────────────────────────────────────────────────────────┘            └────────────────────────────────────────────────────────┘
+```
+
+* **Python 3** keeps the code short, readable and cross-platform. Run with `python server.py`.
+* **`cryptography` library** (OpenSSL backend) provides audited, constant-time AES-GCM, X25519,
+  Ed25519 and HKDF. Writing your own crypto for real traffic is an insecure practice. The
+  from-scratch AES in `aes_explained.py` exists only to *show how it works*, and it is checked
+  against the library.
+* **Raw TCP sockets** with length-prefixed frames, so you can see exactly which bytes travel on the wire.
+* **Tkinter** for the GUI. It is part of the standard library, so there is nothing extra to install.
+
+### Project structure
+
+```
+block cipher/
+├── README.md                ← this document
+├── requirements.txt
+├── server.py                ← run the server
+├── client.py                ← command-line client (interactive or one-shot)
+├── gui_client.py            ← graphical client
+├── demo.py                  ← one-command end-to-end demonstration
+├── aes_explained.py         ← AES + GCM from scratch, step by step (educational)
+├── securechat/
+│   ├── crypto_engine.py     ← AES-256-GCM record layer, nonces, keys, HKDF, Ed25519 identity
+│   ├── protocol.py          ← framing, authenticated handshake, SecureChannel
+│   ├── client_core.py       ← SecureClient + event formatting (shared by CLI and GUI)
+│   └── display.py           ← coloured, thread-safe logging and hex dumps
+├── samples/secret_report.txt← sample file to send
+├── tests/test_securechat.py ← 16 unit + integration tests
+├── tools/capture_evidence.py← regenerates the screenshots in evidence/
+├── evidence/                ← screenshots and transcripts (proof of working communication)
+├── keys/                    ← created on first server run (server identity key pair)
+└── server_received/         ← files the server decrypted and saved
+```
+
+---
+
+## 2. Communication workflow
+
+```
+ CLIENT                                                           SERVER
+ (knows pinned server Ed25519 public key)                         (holds Ed25519 private key)
+
+ ── Phase 1: authenticated key exchange (handshake) ─────────────────────────────────────
+ generate ephemeral X25519 key pair, 32 B random
+   ── ClientHello: "STv1" | X25519 pub_c | random_c ─────────────────────────▶
+                                                     generate ephemeral X25519 key pair, random_s
+                                                     T = SHA-256(label | ClientHello | pub_s | random_s | identity_pub)
+   ◀── ServerHello: pub_s | random_s | Ed25519_sign(T) ───────────────────────
+ recompute T, verify signature with the PINNED key
+ (wrong key → abort: man-in-the-middle detected)
+ shared = X25519(priv_c, pub_s)                       shared = X25519(priv_s, pub_c)   (same value)
+ K_c2s ‖ K_s2c = HKDF-SHA256(shared, salt = random_c‖random_s, info = label‖T)
+
+ ── Phase 2: encrypted data transfer (each message / file chunk = one record) ───────────
+ header = type(1 B) ‖ seq(8 B)
+ nonce  = "C2S\0" ‖ seq(8 B)                          (unique: counter never repeats)
+ C ‖ tag = AES-256-GCM-Encrypt(K_c2s, nonce, plaintext, AAD = header)
+   ── [length | header | C | 16-byte tag] ───────────────────────────────────▶
+                                                     check seq == expected  (else: replay → reject)
+                                                     AES-256-GCM-Decrypt: verify tag FIRST
+                                                     (bad tag → reject, no plaintext released)
+                                                     → recovered PLAINTEXT shown / file written
+   ◀── encrypted ACK {"status":"ok","sha256": SHA-256(recovered plaintext)} ──
+ compare with SHA-256(original) → "VERIFIED"
+```
+
+**Files** are sent as `FILE_START {name, size, sha256}` → `FILE_CHUNK` × n (64 KiB each, every
+chunk is its own GCM record with its own nonce) → `FILE_END`. The server streams chunks to a
+`.part` file, checks the size and SHA-256, and only then renames it into `server_received/`.
+
+---
+
+## 3. Why AES is a block cipher, and how it works
+
+A **block cipher** is a keyed, invertible function `E_K : {0,1}^n → {0,1}^n` that encrypts
+**one fixed-size block** at a time. For every key, `E_K` is a permutation of all possible
+blocks, and `D_K = E_K⁻¹` undoes it.
+
+AES fits this definition exactly:
+
+* **Fixed block size:** exactly **128 bits (16 bytes)** in, 128 bits out. `encrypt_block()` in
+  `aes_explained.py` refuses any other length.
+* **Keyed permutation:** a 128-, 192- or 256-bit key is expanded into 11, 13 or 15 round keys,
+  and every step below is reversible, so decryption with the same key recovers the block
+  (`decrypt_block()`).
+* **Iterated rounds** (an SPN, substitution-permutation network) over a 4×4 byte *state*. Each round does:
+  1. **SubBytes**: every byte goes through the S-box (inverse in GF(2⁸) + affine map). This is the non-linear step (*confusion*).
+  2. **ShiftRows**: row *r* rotates left by *r* bytes (*diffusion* across columns).
+  3. **MixColumns**: each column is multiplied by a fixed matrix over GF(2⁸) (*diffusion* within a column). Skipped in the last round.
+  4. **AddRoundKey**: XOR with the round key (mixes in the secret).
+
+  AES-256 runs 14 rounds. After only 2 rounds, every output bit depends on every input bit.
+
+Run `python aes_explained.py` to watch this happen on the official FIPS-197 test vector. It
+prints the key schedule and the state after every step, and confirms that the result matches
+both the FIPS value and OpenSSL. It also shows the **avalanche effect**: flipping 1 input bit
+changes about 64 of the 128 output bits.
+
+### Why a mode of operation (GCM) is needed
+
+A block cipher on its own only handles 16 bytes. Real messages are longer, and encrypting each
+block independently (ECB) leaks patterns: identical plaintext blocks give identical ciphertext
+blocks (`aes_explained.py`, part 2, demonstrates this). **GCM** solves both problems:
+
+* **CTR part (confidentiality):** AES encrypts a sequence of *counter blocks* `nonce‖2, nonce‖3, …`.
+  The output is a keystream that is XORed with the plaintext. Every block gets a different
+  keystream, so patterns disappear and any message length works.
+* **GHASH part (integrity):** the ciphertext and the AAD (our record header) are hashed with a
+  polynomial over GF(2¹²⁸), keyed by `H = AES_K(0¹²⁸)`. The **128-bit tag** is
+  `AES_K(nonce‖1) ⊕ GHASH`. Any change to the ciphertext, the tag or the header makes
+  verification fail, and the receiver releases **no** plaintext.
+
+`aes_explained.py` part 3 builds one real protocol record **by hand** (counter blocks,
+keystream, XOR, GHASH, tag) and shows that the result is byte-identical to the library's
+`AESGCM.encrypt`.
+
+### Role of the block cipher in the client-server system
+
+AES is the component that actually protects the data. Every byte of every message and file
+leaves the client only as `AES-GCM(K_c2s, nonce, …)` output. Every reply from the server is
+encrypted with `K_s2c`. The asymmetric primitives (X25519, Ed25519) are used **only** to agree
+on and authenticate the AES keys. Bulk data is always handled by the fast symmetric block cipher.
+
+---
+
+## 4. Security considerations
+
+### Key generation
+* **Session keys (AES-256):** never generated directly and never transmitted. Each side makes a
+  fresh **ephemeral X25519** key pair from the OS CSPRNG (`os.urandom` /
+  OpenSSL). The ECDH shared secret goes through **HKDF-SHA256**, salted with both 32-byte
+  randoms and bound to the handshake transcript hash. This produces **two independent 256-bit
+  keys**, one per direction.
+* **Server identity key (Ed25519):** generated once on the first server start (`keys/server_identity.pem`).
+
+### Key exchange
+* Diffie-Hellman means **the AES keys never cross the network**. An eavesdropper sees only
+  public values.
+* Plain DH can be man-in-the-middled, so the server **signs the full handshake transcript** with
+  its Ed25519 identity key. The client verifies the signature against a **pinned** public key
+  (`keys/server_identity.pub`, handed to clients out-of-band, as with SSH host keys). A wrong key
+  aborts the connection (demo step 7).
+* **Forward secrecy:** ephemeral keys are thrown away after the session. Stealing the server's
+  identity key later does not decrypt recorded traffic.
+
+### Key storage
+* Session keys exist **only in memory** for the lifetime of the connection. They are never
+  logged or written to disk. The logs only show a *key check value* (a one-way hash) so you can
+  see both sides derived the same key.
+* The identity private key is stored as PKCS#8 PEM with owner-only permissions (on POSIX). Set
+  `SERVER_KEY_PASSPHRASE` before starting the server to encrypt it at rest.
+* `.gitignore` excludes `keys/*.pem`, so the private key is never committed.
+
+### Nonce / IV uniqueness
+* GCM **must never reuse a (key, nonce) pair**. Reuse leaks the XOR of the plaintexts and allows
+  tag forgery. Here, `nonce = direction prefix ‖ 64-bit counter`. The counter only goes up
+  (2⁶⁴ records per session), and each direction has its own key **and** its own prefix, so a
+  repeat is impossible by construction. A test checks that 2,000 consecutive nonces are unique.
+
+### Other protections
+| Threat | Defence |
+|---|---|
+| Eavesdropping | AES-256-GCM encryption |
+| Modifying ciphertext / tag / header | GCM tag check; header bound as AAD (demo step 5) |
+| Replay / reordering / dropping records | Sequence number must equal the expected value (demo step 6) |
+| Reflecting server data back to the server | Separate keys and nonce prefixes per direction |
+| Man-in-the-middle | Ed25519-signed transcript + pinned key (demo step 7) |
+| Malicious file names (`../../x`) | `safe_filename()` keeps only the base name |
+| Memory exhaustion | 1 MiB frame limit, 200 MiB file limit, idle timeout |
+
+**Insecure practices avoided:** no ECB, no CBC without a MAC, no static or random-but-unchecked
+IVs, no hard-coded keys, no MD5/SHA-1, no custom crypto on real traffic, no plaintext released
+before tag verification, and timing-safe hash comparison.
+
+**Known limitations (out of scope for this assignment):** single pinned server key, no client
+authentication, no key rotation inside very long sessions. For production you would use TLS 1.3,
+which follows the same design ideas.
+
+---
+
+## 5. Installation
+
+Requirements: **Python 3.9+** (tested with 3.14 on Windows 11).
+
+```bash
+cd "block cipher"
+python -m venv .venv
+```
+Activate the venv: `.venv\Scripts\activate` (Windows) or `source .venv/bin/activate` (macOS/Linux).
+```bash
+pip install -r requirements.txt
+```
+Tkinter ships with the standard Python installer on Windows and macOS. On Debian/Ubuntu:
+`sudo apt install python3-tk`.
+
+## 6. Running it
+
+### Option A: one-command demonstration (recommended first)
+```bash
+python demo.py
+```
+Starts the real server and client on a TCP socket and runs 7 steps: handshake, text message,
+text file, 300 KB binary file (5 chunks), tamper attack, replay attack, MITM attack. Ends with a
+PASS/FAIL summary. The transcript is saved to `evidence/demo_transcript.txt`.
+
+### Option B: separate server and client (two terminals)
+**Terminal 1: server**
+```bash
+python server.py
+```
+On first start this creates `keys/server_identity.pem` (private) and `keys/server_identity.pub`
+(public, give it to clients).
+
+**Terminal 2: CLI client**
+```bash
+python client.py
+```
+Then type a message and press Enter. Other commands:
+```
+/file samples/secret_report.txt     send a file
+/tamper Transfer $100 to Alice      flip 1 ciphertext bit in transit → server rejects
+/replay                             re-send the previous frame     → server rejects
+/quit
+```
+One-shot variant:
+```bash
+python client.py --message "Hello" --file samples/secret_report.txt --tamper-test --replay-test
+```
+
+**Or the GUI client:**
+```bash
+python gui_client.py
+```
+Click **Connect**, type a message and click **Send message**, or **Send file…**. Tick the
+*Tamper* box or press *Replay last frame* to try the attacks.
+
+**Two different computers:** start `python server.py --host 0.0.0.0`, copy
+`keys/server_identity.pub` to the client machine, then run
+`python client.py --host <server-ip> --server-key server_identity.pub`.
+
+### Option C: see the block cipher itself
+```bash
+python aes_explained.py
+python aes_explained.py --full
+```
+The first command prints rounds 1 and 10 in detail. The second prints every round.
+
+### Tests
+```bash
+python -m unittest discover -s tests -v
+```
+There are 16 tests: FIPS-197 AES-128/256 vectors, hand-built GCM equals the library, nonce
+uniqueness, tamper/header/replay/direction rejection, path traversal, and end-to-end text and
+multi-chunk file transfer, tamper, replay and MITM over real sockets.
+
+### Regenerate the screenshots
+```bash
+python tools/capture_evidence.py
+```
+
+---
+
+## 7. Demonstration and evidence
+
+All files in `evidence/` were produced by actually running the system:
+
+| File | Shows |
+|---|---|
+| `01_gui_client.png` | GUI client: plaintext → nonce / AAD / ciphertext / tag → encrypted ACK → SHA-256 verified |
+| `02_server_console.png` | Server log: ciphertext received → tag verified → **PLAINTEXT recovered**, file saved, tamper & replay rejected |
+| `03_cli_client.png` | CLI client: message + file + both attack tests |
+| `demo_transcript.txt` | Full interleaved client + server transcript of `demo.py` (all 6 checks PASS) |
+| `server_log.txt`, `cli_client_output.txt` | Raw text behind the screenshots |
+| `aes_explained_output.txt` | Round-by-round AES trace and hand-built GCM record |
+
+![GUI client](evidence/01_gui_client.png)
+![Server console](evidence/02_server_console.png)
+![CLI client](evidence/03_cli_client.png)
+
+### Excerpt: one message end to end (from a `demo.py` run)
+
+Hex values change on every run, because every session uses fresh random keys. The structure
+stays the same: the client's ciphertext bytes arrive at the server unchanged.
+
+**Client: plaintext before encryption, and what goes on the wire**
+```
+[CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : 'Hello Server! Meet at 10:00. Account no. 12345 (confidential).'
+[CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
+[CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
+[CLIENT]   ciphertext : 07577469 1cded895 b36a6f88 00d2466f 9e144343 af07ff8a ...
+[CLIENT]   auth tag   : 03fe9280 2c8a5383 3884b831 e15f0f7b
+```
+**Server: ciphertext received, decrypted plaintext**
+```
+[SERVER] <<< Encrypted TEXT record #0 received (91 bytes on the wire)
+[SERVER]     ciphertext : 07577469 1cded895 b36a6f88 00d2466f 9e144343 af07ff8a ...
+[SERVER]     AES-GCM    : tag VERIFIED -> 62 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : 'Hello Server! Meet at 10:00. Account no. 12345 (confidential).'
+```
+**Client: proof of exact recovery**
+```
+[CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (91e9ea458d366502...)
+```
+**Attack: one bit flipped in transit**
+```
+[SERVER] !!! INTEGRITY FAILURE: authentication tag mismatch - ciphertext, tag or header was modified
+[SERVER]     AES-GCM released NO plaintext. Record rejected, session terminated.
+```

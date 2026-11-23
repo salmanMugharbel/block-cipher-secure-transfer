@@ -1,0 +1,90 @@
+﻿
+==============================================================================
+ PART 1 - AES-128 encrypting ONE 128-bit block (FIPS-197 Appendix C.1)
+==============================================================================
+key       : 00010203 04050607 08090a0b 0c0d0e0f
+plaintext : 00112233 44556677 8899aabb ccddeeff   (exactly 16 bytes = one block)
+plaintext as the 4x4 AES state (bytes fill column by column):
+    | 00 44 88 cc |
+    | 11 55 99 dd |
+    | 22 66 aa ee |
+    | 33 77 bb ff |
+
+Key schedule: 1 cipher key -> 11 round keys
+  round key  0: 00010203 04050607 08090a0b 0c0d0e0f
+  round key  1: d6aa74fd d2af72fa daa678f1 d6ab76fe
+  round key  2: b692cf0b 643dbdf1 be9bc500 6830b3fe
+  round key  3: b6ff744e d2c2c9bf 6c590cbf 0469bf41
+  round key  4: 47f7f7bc 95353e03 f96c32bc fd058dfd
+  round key  5: 3caaa3e8 a99f9deb 50f3af57 adf622aa
+  round key  6: 5e390f7d f7a69296 a7553dc1 0aa31f6b
+  round key  7: 14f9701a e35fe28c 440adf4d 4ea9c026
+  round key  8: 47438735 a41c65b9 e016baf4 aebf7ad2
+  round key  9: 549932d1 f0855768 1093ed9c be2c974e
+  round key 10: 13111d7f e3944a17 f307a78b 4d2b30c5
+
+10 rounds. Each round = SubBytes (non-linear S-box, confusion) ->
+ShiftRows + MixColumns (diffusion) -> AddRoundKey (mix in key material).
+  round  0  input       : 00112233 44556677 8899aabb ccddeeff
+  round  0  AddRoundKey : 00102030 40506070 8090a0b0 c0d0e0f0
+  round  1  SubBytes    : 63cab704 0953d051 cd60e0e7 ba70e18c
+  round  1  ShiftRows   : 6353e08c 0960e104 cd70b751 bacad0e7
+  round  1  MixColumns  : 5f726415 57f5bc92 f7be3b29 1db9f91a
+  round  1  AddRoundKey : 89d810e8 855ace68 2d1843d8 cb128fe4
+  round  2  (all 4 steps) : 4915598f 55e5d7a0 daca94fa 1f0a63f7
+  round  3  (all 4 steps) : fa636a28 25b339c9 40668a31 57244d17
+  round  4  (all 4 steps) : 24724023 6966b3fa 6ed27532 88425b6c
+  round  5  (all 4 steps) : c81677bc 9b7ac93b 25027992 b0261996
+  round  6  (all 4 steps) : c62fe109 f75eedc3 cc79395d 84f9cf5d
+  round  7  (all 4 steps) : d1876c0f 79c4300a b45594ad d66ff41f
+  round  8  (all 4 steps) : fde3bad2 05e5d0d7 3547964e f1fe37f1
+  round  9  (all 4 steps) : bd6e7c3d f2b5779e 0b61216e 8b10b689
+  round 10  SubBytes    : 7a9f1027 89d5f50b 2beffd9f 3dca4ea7
+  round 10  ShiftRows   : 7ad5fda7 89ef4e27 2bca100b 3d9ff59f
+  round 10  AddRoundKey : 69c4e0d8 6a7b0430 d8cdb780 70b4c55a
+
+ciphertext            : 69c4e0d8 6a7b0430 d8cdb780 70b4c55a
+FIPS-197 expected     : 69c4e0d8 6a7b0430 d8cdb780 70b4c55a  -> MATCH
+cryptography/OpenSSL  : 69c4e0d8 6a7b0430 d8cdb780 70b4c55a  -> MATCH
+inverse cipher (decr.): 00112233 44556677 8899aabb ccddeeff  -> original plaintext recovered
+
+==============================================================================
+ PART 2 - Why a block cipher needs a MODE of operation
+==============================================================================
+Avalanche effect: flip 1 plaintext bit -> 62 of 128 ciphertext bits change (~64 ideal)
+
+Naive 'ECB' use, two identical 16-byte blocks of 'ATTACK AT DAWN!!ATTACK AT DAWN!!':
+  block 1 -> 8a21cef9 35d8587b ea999da4 71a91c41
+  block 2 -> 8a21cef9 35d8587b ea999da4 71a91c41
+  identical ciphertext blocks LEAK patterns -> ECB is insecure and is NOT used.
+GCM fixes this: every block is XORed with AES(unique counter), and a tag adds integrity.
+
+==============================================================================
+ PART 3 - AES-256-GCM by hand, exactly as one protocol record is built
+==============================================================================
+key (random, 256 bit) : 63c36b6c 03ac59ff 343c55b0 1678eaa4 6b1ef468 7e9d5845 4c8fdd10 67fea297
+nonce (96 bit)        : 43325300 00000000 00000000   = 'C2S\0' prefix + 64-bit sequence 0
+AAD (record header)   : 010000000000000000   (authenticated, not encrypted)
+plaintext             : 'Hello server! Secret meeting at 10:00 in room 4.' (48 bytes -> 3 blocks)
+
+H = AES_K(0^128)      : f1312a89 b045925a 552784ca 91eb2d89   (GHASH hash key)
+J0 = nonce || 1       : 43325300 00000000 00000000 00000001
+  block 1: counter 43325300 00000000 00000000 00000002
+           keystream = AES_K(counter) = 9ac55d98 421badb4 ea54a998 08b59531
+           plaintext b'Hello server! Se'    XOR keystream -> ciphertext d2a031f4 2d3bded1 9822ccea 2995c654
+  block 2: counter 43325300 00000000 00000000 00000003
+           keystream = AES_K(counter) = b0aac792 a7f27980 2e0922e2 c40392d9
+           plaintext b'cret meeting at '    XOR keystream -> ciphertext d3d8a2e6 879f1ce5 5a604c85 e462e6f9
+  block 3: counter 43325300 00000000 00000000 00000004
+           keystream = AES_K(counter) = 4da08cb8 756c2a92 3cadd9e5 ebf80271
+           plaintext b'10:00 in room 4.'    XOR keystream -> ciphertext 7c90b688 454c43fc 1cdfb68a 86d8365f
+GHASH_H(AAD, C)       : 8c60a842 42e76578 c857e7d9 f6711de3
+tag = AES_K(J0) ^ GHASH: 5ad57d4a ca48bd27 69106d34 c25225ce
+
+manual  ciphertext||tag: d2a031f42d3bded19822ccea2995c654d3d8a2e6879f1ce55a604c85e462e6f97c90b688454c43fc1cdfb68a86d8365f5ad57d4aca48bd2769106d34c25225ce
+library ciphertext||tag: d2a031f42d3bded19822ccea2995c654d3d8a2e6879f1ce55a604c85e462e6f97c90b688454c43fc1cdfb68a86d8365f5ad57d4aca48bd2769106d34c25225ce
+-> identical: True
+
+Decryption (verify tag, then CTR again): 'Hello server! Secret meeting at 10:00 in room 4.'
+Tampered ciphertext (1 bit flipped): authentication tag mismatch - data rejected
+Tampered header (seq 0 -> 1)       : authentication tag mismatch - data rejected

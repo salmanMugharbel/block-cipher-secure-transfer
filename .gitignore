@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+# secret key material must never be committed
+keys/*.pem
+evidence/fake_server_key/
+server_received/
+samples/random_300KB.bin

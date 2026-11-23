@@ -1,0 +1,3 @@
+cryptography>=42.0
+# optional - only needed for tools/capture_evidence.py (screenshots)
+Pillow>=10.0
