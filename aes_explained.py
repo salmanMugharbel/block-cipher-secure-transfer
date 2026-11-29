@@ -121,15 +121,24 @@ def encrypt_block(key: bytes, block: bytes, trace=None) -> bytes:
     t = trace or (lambda *a: None)
     s = list(block)
     t(0, "input", s)
-    s = add_round_key(s, rks[0]); t(0, "AddRoundKey", s)
+    s = add_round_key(s, rks[0])
+    t(0, "AddRoundKey", s)
     for rnd in range(1, nr):
-        s = sub_bytes(s);             t(rnd, "SubBytes", s)
-        s = shift_rows(s);            t(rnd, "ShiftRows", s)
-        s = mix_columns(s);           t(rnd, "MixColumns", s)
-        s = add_round_key(s, rks[rnd]); t(rnd, "AddRoundKey", s)
-    s = sub_bytes(s);                 t(nr, "SubBytes", s)
-    s = shift_rows(s);                t(nr, "ShiftRows", s)
-    s = add_round_key(s, rks[nr]);    t(nr, "AddRoundKey", s)   # no MixColumns in last round
+        s = sub_bytes(s)
+        t(rnd, "SubBytes", s)
+        s = shift_rows(s)
+        t(rnd, "ShiftRows", s)
+        s = mix_columns(s)
+        t(rnd, "MixColumns", s)
+        s = add_round_key(s, rks[rnd])
+        t(rnd, "AddRoundKey", s)
+    # last round: no MixColumns
+    s = sub_bytes(s)
+    t(nr, "SubBytes", s)
+    s = shift_rows(s)
+    t(nr, "ShiftRows", s)
+    s = add_round_key(s, rks[nr])
+    t(nr, "AddRoundKey", s)
     return bytes(s)
 
 
