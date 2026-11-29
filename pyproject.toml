@@ -15,7 +15,6 @@ select = ["E", "F", "W"]
 ignore = [
     "E501",   # long log/format strings are deliberate and readable
     "E701",   # aes_explained.py keeps one-line step functions side by side for teaching
-    "E704",
 ]
 
 [tool.mypy]
