@@ -60,29 +60,31 @@ Naive 'ECB' use, two identical 16-byte blocks of 'ATTACK AT DAWN!!ATTACK AT DAWN
 GCM fixes this: every block is XORed with AES(unique counter), and a tag adds integrity.
 
 ==============================================================================
- PART 3 - AES-256-GCM by hand, exactly as one protocol record is built
+ PART 3 - AES-256-GCM by hand, with the protocol's nonce and header
+ (the real protocol first pads the plaintext to a 256-byte bucket; skipped here
+  so the three blocks stay readable)
 ==============================================================================
-key (random, 256 bit) : 63c36b6c 03ac59ff 343c55b0 1678eaa4 6b1ef468 7e9d5845 4c8fdd10 67fea297
+key (random, 256 bit) : 6fb5ca39 47c693a2 bb628af0 e355998b f7a0d3f9 7cf8c1fd 9833d8bf 367135d1
 nonce (96 bit)        : 43325300 00000000 00000000   = 'C2S\0' prefix + 64-bit sequence 0
 AAD (record header)   : 010000000000000000   (authenticated, not encrypted)
 plaintext             : 'Hello server! Secret meeting at 10:00 in room 4.' (48 bytes -> 3 blocks)
 
-H = AES_K(0^128)      : f1312a89 b045925a 552784ca 91eb2d89   (GHASH hash key)
+H = AES_K(0^128)      : c750bf90 0b235d64 bb7325ff 2a6d9a46   (GHASH hash key)
 J0 = nonce || 1       : 43325300 00000000 00000000 00000001
   block 1: counter 43325300 00000000 00000000 00000002
-           keystream = AES_K(counter) = 9ac55d98 421badb4 ea54a998 08b59531
-           plaintext b'Hello server! Se'    XOR keystream -> ciphertext d2a031f4 2d3bded1 9822ccea 2995c654
+           keystream = AES_K(counter) = 2563df06 94f3fe84 d98e70ee adae9ac4
+           plaintext b'Hello server! Se'    XOR keystream -> ciphertext 6d06b36a fbd38de1 abf8159c 8c8ec9a1
   block 2: counter 43325300 00000000 00000000 00000003
-           keystream = AES_K(counter) = b0aac792 a7f27980 2e0922e2 c40392d9
-           plaintext b'cret meeting at '    XOR keystream -> ciphertext d3d8a2e6 879f1ce5 5a604c85 e462e6f9
+           keystream = AES_K(counter) = d301d529 23e15af7 8620eeaf 90d92819
+           plaintext b'cret meeting at '    XOR keystream -> ciphertext b073b05d 038c3f92 f24980c8 b0b85c39
   block 3: counter 43325300 00000000 00000000 00000004
-           keystream = AES_K(counter) = 4da08cb8 756c2a92 3cadd9e5 ebf80271
-           plaintext b'10:00 in room 4.'    XOR keystream -> ciphertext 7c90b688 454c43fc 1cdfb68a 86d8365f
-GHASH_H(AAD, C)       : 8c60a842 42e76578 c857e7d9 f6711de3
-tag = AES_K(J0) ^ GHASH: 5ad57d4a ca48bd27 69106d34 c25225ce
+           keystream = AES_K(counter) = f8cf1429 8036a6d7 2244bfb6 8067cfac
+           plaintext b'10:00 in room 4.'    XOR keystream -> ciphertext c9ff2e19 b016cfb9 0236d0d9 ed47fb82
+GHASH_H(AAD, C)       : d7a0e99b f7ac4901 d7e2511f b6fd0523
+tag = AES_K(J0) ^ GHASH: 38f59b38 cbdb518b cfaa82af 26ecedba
 
-manual  ciphertext||tag: d2a031f42d3bded19822ccea2995c654d3d8a2e6879f1ce55a604c85e462e6f97c90b688454c43fc1cdfb68a86d8365f5ad57d4aca48bd2769106d34c25225ce
-library ciphertext||tag: d2a031f42d3bded19822ccea2995c654d3d8a2e6879f1ce55a604c85e462e6f97c90b688454c43fc1cdfb68a86d8365f5ad57d4aca48bd2769106d34c25225ce
+manual  ciphertext||tag: 6d06b36afbd38de1abf8159c8c8ec9a1b073b05d038c3f92f24980c8b0b85c39c9ff2e19b016cfb90236d0d9ed47fb8238f59b38cbdb518bcfaa82af26ecedba
+library ciphertext||tag: 6d06b36afbd38de1abf8159c8c8ec9a1b073b05d038c3f92f24980c8b0b85c39c9ff2e19b016cfb90236d0d9ed47fb8238f59b38cbdb518bcfaa82af26ecedba
 -> identical: True
 
 Decryption (verify tag, then CTR again): 'Hello server! Secret meeting at 10:00 in room 4.'

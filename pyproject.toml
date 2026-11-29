@@ -1,0 +1,34 @@
+[project]
+name = "block-cipher-secure-transfer"
+version = "2.0.0"
+description = "AES-256-GCM block cipher protecting a real client-server data transfer"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42.0"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+# pyflakes (F: unused imports/variables, undefined names), pycodestyle errors (E) and warnings (W)
+select = ["E", "F", "W"]
+ignore = [
+    "E501",   # long log/format strings are deliberate and readable
+    "E701",   # aes_explained.py keeps one-line step functions side by side for teaching
+    "E704",
+]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["securechat"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
+[tool.coverage.run]
+source = ["securechat", "server"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

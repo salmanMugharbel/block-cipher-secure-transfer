@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import socket
 import sys
 import tempfile
 import threading
@@ -18,6 +19,7 @@ import aes_explained as ax  # noqa: E402
 from securechat import crypto_engine as ce  # noqa: E402
 from securechat.client_core import SecureClient, ServerRejected  # noqa: E402
 from securechat.display import Log  # noqa: E402
+from securechat.protocol import ConnectionClosed, recv_frame, send_frame  # noqa: E402
 from server import SecureServer, safe_filename  # noqa: E402
 
 
@@ -101,7 +103,8 @@ class TestEndToEnd(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         base = Path(cls.tmp.name)
         cls.out = base / "out"
-        cls.server = SecureServer("127.0.0.1", 0, base / "keys", cls.out, Log("S", quiet=True))
+        cls.server = SecureServer("127.0.0.1", 0, base / "keys", cls.out, Log("S", quiet=True),
+                                  allow_plaintext_key=True)
         cls.server.start()
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.pub = base / "keys" / "server_identity.pub"
@@ -146,10 +149,104 @@ class TestEndToEnd(unittest.TestCase):
             c.replay_last()
 
     def test_mitm_wrong_pinned_key(self):
-        other = ce.load_or_create_identity(self.base / "attacker")
+        other = ce.load_or_create_identity(self.base / "attacker", allow_plaintext=True)
         self.assertIsNotNone(other)
         with self.assertRaises(ce.HandshakeError):
             self.client(self.base / "attacker" / "server_identity.pub")
+
+    def test_v1_client_refused(self):
+        sock = socket.create_connection(("127.0.0.1", self.server.port), timeout=5)
+        with sock:
+            send_frame(sock, b"STv1" + os.urandom(64))      # old protocol version
+            with self.assertRaises(ConnectionClosed):
+                recv_frame(sock)
+
+
+class TestLengthPadding(unittest.TestCase):
+    """Improvement S4: ciphertext length reveals only a 256-byte bucket."""
+
+    def test_short_messages_look_identical_in_size(self):
+        tx = ce.RecordCipher(os.urandom(32), ce.NONCE_PREFIX_C2S)
+        sizes = {len(tx.seal(1, b"x" * n).wire) for n in (0, 1, 50, 200, 252)}
+        self.assertEqual(sizes, {ce.HEADER.size + 256 + ce.TAG_SIZE})
+
+    def test_bucket_boundary(self):
+        self.assertEqual(len(ce.pad(b"a" * 252)), 256)    # 4-byte length + 252 = 256
+        self.assertEqual(len(ce.pad(b"a" * 253)), 512)
+
+    def test_roundtrip_all_lengths(self):
+        for n in (0, 1, 251, 252, 253, 1000, 65536):
+            data = os.urandom(n)
+            self.assertEqual(ce.unpad(ce.pad(data)), data)
+
+    def test_malformed_padding_rejected(self):
+        good = ce.pad(b"hello")
+        with self.assertRaises(ce.IntegrityError):
+            ce.unpad(good[:-1])                               # not a whole bucket
+        with self.assertRaises(ce.IntegrityError):
+            ce.unpad(good[:-1] + b"\x01")                     # non-zero padding
+        with self.assertRaises(ce.IntegrityError):
+            ce.unpad(b"\xff\xff\xff\xff" + good[4:])          # length beyond the data
+
+
+class TestKeyAtRest(unittest.TestCase):
+    """Improvement S3: the server key is encrypted on disk by default."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_new_key_without_passphrase_refused(self):
+        with self.assertRaises(ce.CryptoError):
+            ce.load_or_create_identity(self.dir)
+        self.assertFalse((self.dir / "server_identity.pem").exists())
+
+    def test_new_key_is_encrypted(self):
+        ce.load_or_create_identity(self.dir, "correct horse battery")
+        pem = (self.dir / "server_identity.pem").read_bytes()
+        self.assertTrue(pem.startswith(b"-----BEGIN ENCRYPTED PRIVATE KEY-----"))
+        self.assertTrue(ce.key_file_is_encrypted(self.dir))
+
+    def test_wrong_or_missing_passphrase(self):
+        ce.load_or_create_identity(self.dir, "correct horse battery")
+        with self.assertRaises(ce.CryptoError):
+            ce.load_or_create_identity(self.dir, "wrong passphrase!")
+        with self.assertRaises(ce.CryptoError):
+            ce.load_or_create_identity(self.dir)
+
+    def test_same_key_after_reload(self):
+        a = ce.load_or_create_identity(self.dir, "correct horse battery")
+        b = ce.load_or_create_identity(self.dir, "correct horse battery")
+        self.assertEqual(a.public_key().public_bytes_raw(), b.public_key().public_bytes_raw())
+
+    def test_plaintext_key_is_migrated(self):
+        old = ce.load_or_create_identity(self.dir, allow_plaintext=True)
+        self.assertFalse(ce.key_file_is_encrypted(self.dir))
+        with self.assertRaises(ce.CryptoError):                 # refused without a passphrase
+            ce.load_or_create_identity(self.dir)
+        new = ce.load_or_create_identity(self.dir, "correct horse battery")
+        self.assertTrue(ce.key_file_is_encrypted(self.dir))
+        self.assertEqual(old.public_key().public_bytes_raw(), new.public_key().public_bytes_raw())
+
+    def test_short_passphrase_refused(self):
+        with self.assertRaises(ce.CryptoError):
+            ce.load_or_create_identity(self.dir, "short")
+
+    def test_server_runs_with_encrypted_key(self):
+        server = SecureServer("127.0.0.1", 0, self.dir / "keys", self.dir / "out",
+                              Log("S", quiet=True), passphrase="correct horse battery")
+        server.start()
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            c = SecureClient("127.0.0.1", server.port, self.dir / "keys" / "server_identity.pub")
+            c.connect()
+            self.assertEqual(c.send_text("hi")["status"], "ok")
+            c.close()
+        finally:
+            server.shutdown()
 
 
 if __name__ == "__main__":

@@ -199,6 +199,8 @@ def format_event(kind: str, data: dict) -> list[tuple[str, str]]:
             lines.append(("  !! ATTACK SIMULATION: 1 bit of the ciphertext is flipped in transit", "error"))
         lines += [
             (f"  plaintext  : {preview_text(data['plaintext'])}", "plain"),
+            (f"  padding    : {rec.plaintext_len} plaintext bytes -> {len(rec.ciphertext)} encrypted "
+             f"bytes (256-byte buckets hide the exact length)", "info"),
             (f"  nonce (IV) : {hexstr(rec.nonce)}   (direction prefix + seq {rec.seq})", "cipher"),
             (f"  AAD header : {rec.header.hex()}   (type={rec.rtype}, seq={rec.seq}, authenticated)", "cipher"),
             (f"  ciphertext : {hexstr(rec.ciphertext)}", "cipher"),

@@ -2,6 +2,13 @@ __pycache__/
 *.pyc
 # secret key material must never be committed
 keys/*.pem
+keys/*.tmp
+demo_keys/
 evidence/fake_server_key/
 server_received/
 samples/random_300KB.bin
+# tooling output
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/

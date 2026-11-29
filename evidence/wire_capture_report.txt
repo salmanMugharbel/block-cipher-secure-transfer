@@ -1,0 +1,28 @@
+WIRE CAPTURE REPORT - what an eavesdropper on the network sees
+==================================================================
+Tap position          : between client (port 50649) and server (port 50647)
+Bytes captured        : 2009 client->server, 702 server->client
+Frames client->server : 6 (1 ClientHello + 5 encrypted records)
+pcap written          : evidence/wire_capture.pcap (15 TCP packets) - open in Wireshark
+
+1. Plaintext search over every captured byte (expected: 0 hits)
+   the secret message                : 0 hit(s)  OK - not visible
+   'TOP SECRET'                      : 0 hit(s)  OK - not visible
+   '4471-ZULU'                       : 0 hit(s)  OK - not visible
+   file header 'CONFIDENTIAL'        : 0 hit(s)  OK - not visible
+   vault code '7341-ALPHA-9902'      : 0 hit(s)  OK - not visible
+   file name 'secret_report.txt'     : 0 hit(s)  OK - not visible
+   any 12-char run of the file       : 0 hit(s)  OK - not visible
+
+2. Ciphertext the client logged vs bytes on the wire
+   4 of 4 logged records found on the wire byte-for-byte
+
+3. Byte entropy (8.00 = perfectly random)
+   encrypted records on the wire : 7.87 bits/byte
+   original secret_report.txt    : 5.13 bits/byte
+
+4. The only unencrypted bytes are the public handshake values:
+   ClientHello : 53547632 d76aa971 4742f626 9292a8f7 71a49544 ... (+48 more bytes)   ('STv2' + X25519 public key + random)
+
+5. First record on the wire (TEXT message, as the eavesdropper sees it):
+   01000000 00000000 0019dfaa 5d253da4 d35aee24 68d479a5 514b0446 982a4590 b0c346dc c0fba142 c641ed3f 7eebfb6d 098035de e71eb09f 70a6b7bc 1fa35eb0 ... (+217 more bytes)

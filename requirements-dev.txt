@@ -1,0 +1,5 @@
+# Development / CI tools (not needed to run the project)
+-r requirements.txt
+coverage>=7.4
+ruff>=0.6
+mypy>=1.10

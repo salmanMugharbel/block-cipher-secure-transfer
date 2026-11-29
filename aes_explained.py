@@ -302,7 +302,9 @@ def main() -> None:
     print("GCM fixes this: every block is XORed with AES(unique counter), and a tag adds integrity.")
 
     # ---------------- PART 3 ----------------
-    banner("PART 3 - AES-256-GCM by hand, exactly as one protocol record is built")
+    banner("PART 3 - AES-256-GCM by hand, with the protocol's nonce and header\n"
+           " (the real protocol first pads the plaintext to a 256-byte bucket; skipped here\n"
+           "  so the three blocks stay readable)")
     key = os.urandom(32)
     nonce = b"C2S\x00" + struct.pack(">Q", 0)        # same nonce layout as the real protocol
     aad = struct.pack(">BQ", 1, 0)                   # record header: type=TEXT, seq=0
