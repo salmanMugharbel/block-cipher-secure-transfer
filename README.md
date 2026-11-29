@@ -12,6 +12,9 @@ the AES block cipher in GCM mode**, sends **only ciphertext** over a TCP connect
 | Server authentication | **Ed25519** signature, server public key pinned by the client (stops man-in-the-middle) |
 | Key derivation | **HKDF-SHA256** → two separate AES-256 keys (client→server, server→client) |
 | Nonce / IV | 96-bit, `direction prefix (4 B) ‖ 64-bit counter`, **never repeats** under a key |
+| Length hiding (v2) | Every plaintext is padded to a 256-byte bucket before encryption |
+| Key at rest (v2) | Server private key **encrypted with a passphrase by default** |
+| Quality (v2) | 28 tests, GitHub Actions CI (Windows + Linux), ruff, mypy, coverage, benchmarks, wire capture |
 | Extra protection | Replay/reorder detection, header authenticated as AAD, size limits, path-traversal filtering |
 | Interfaces | Console server, command-line client, **Tkinter GUI client** |
 | Teaching | `aes_explained.py`: AES and GCM implemented from scratch, traced round by round |
@@ -57,8 +60,14 @@ block cipher/
 │   ├── client_core.py       ← SecureClient + event formatting (shared by CLI and GUI)
 │   └── display.py           ← coloured, thread-safe logging and hex dumps
 ├── samples/secret_report.txt← sample file to send
-├── tests/test_securechat.py ← 16 unit + integration tests
+├── benchmark.py             ← performance measurements (v2)
+├── requirements-dev.txt     ← CI tools: coverage, ruff, mypy (v2)
+├── pyproject.toml           ← ruff / mypy / coverage settings (v2)
+├── .github/workflows/ci.yml ← GitHub Actions: lint, types, tests, demo, wire capture (v2)
+├── tests/test_securechat.py ← 28 unit + integration tests
 ├── tools/capture_evidence.py← regenerates the screenshots in evidence/
+├── tools/wire_capture.py    ← eavesdropper's view: pcap + plaintext search (v2)
+├── demo_keys/               ← throw-away development key used by demo.py and tools (git-ignored)
 ├── evidence/                ← screenshots and transcripts (proof of working communication)
 ├── keys/                    ← created on first server run (server identity key pair)
 └── server_received/         ← files the server decrypted and saved
@@ -74,7 +83,7 @@ block cipher/
 
  ── Phase 1: authenticated key exchange (handshake) ─────────────────────────────────────
  generate ephemeral X25519 key pair, 32 B random
-   ── ClientHello: "STv1" | X25519 pub_c | random_c ─────────────────────────▶
+   ── ClientHello: "STv2" | X25519 pub_c | random_c ─────────────────────────▶
                                                      generate ephemeral X25519 key pair, random_s
                                                      T = SHA-256(label | ClientHello | pub_s | random_s | identity_pub)
    ◀── ServerHello: pub_s | random_s | Ed25519_sign(T) ───────────────────────
@@ -86,7 +95,8 @@ block cipher/
  ── Phase 2: encrypted data transfer (each message / file chunk = one record) ───────────
  header = type(1 B) ‖ seq(8 B)
  nonce  = "C2S\0" ‖ seq(8 B)                          (unique: counter never repeats)
- C ‖ tag = AES-256-GCM-Encrypt(K_c2s, nonce, plaintext, AAD = header)
+ P'     = len(4 B) ‖ plaintext ‖ zeros up to a multiple of 256 B   (length hiding)
+ C ‖ tag = AES-256-GCM-Encrypt(K_c2s, nonce, P', AAD = header)
    ── [length | header | C | 16-byte tag] ───────────────────────────────────▶
                                                      check seq == expected  (else: replay → reject)
                                                      AES-256-GCM-Decrypt: verify tag FIRST
@@ -179,9 +189,14 @@ on and authenticate the AES keys. Bulk data is always handled by the fast symmet
 * Session keys exist **only in memory** for the lifetime of the connection. They are never
   logged or written to disk. The logs only show a *key check value* (a one-way hash) so you can
   see both sides derived the same key.
-* The identity private key is stored as PKCS#8 PEM with owner-only permissions (on POSIX). Set
-  `SERVER_KEY_PASSPHRASE` before starting the server to encrypt it at rest.
-* `.gitignore` excludes `keys/*.pem`, so the private key is never committed.
+* **v2: the identity private key is encrypted at rest by default.** It is stored as PKCS#8 PEM
+  with password-based encryption (`BestAvailableEncryption`) and owner-only permissions (on POSIX).
+  `python server.py` asks for a passphrase (at least 8 characters), or reads
+  `SERVER_KEY_PASSPHRASE`. An old unencrypted key is re-encrypted in place on the next start;
+  its public key does not change, so clients keep working. Without a passphrase the server refuses
+  to start, unless `--insecure-dev` is given for a throw-away development key.
+* `demo.py`, the tests and the evidence tools use a separate development key in `demo_keys/`.
+* `.gitignore` excludes `keys/*.pem` and `demo_keys/`, so no private key is ever committed.
 
 ### Nonce / IV uniqueness
 * GCM **must never reuse a (key, nonce) pair**. Reuse leaks the XOR of the plaintexts and allows
@@ -199,20 +214,23 @@ on and authenticate the AES keys. Bulk data is always handled by the fast symmet
 | Man-in-the-middle | Ed25519-signed transcript + pinned key (demo step 7) |
 | Malicious file names (`../../x`) | `safe_filename()` keeps only the base name |
 | Memory exhaustion | 1 MiB frame limit, 200 MiB file limit, idle timeout |
+| Traffic analysis of message sizes (v2) | Padding to 256-byte buckets: 1 and 250-byte messages look identical |
+| Stolen server disk (v2) | Private key encrypted with a passphrase |
+| Old / incompatible clients (v2) | Protocol magic `STv2`; v1 handshakes are refused |
 
 **Insecure practices avoided:** no ECB, no CBC without a MAC, no static or random-but-unchecked
 IVs, no hard-coded keys, no MD5/SHA-1, no custom crypto on real traffic, no plaintext released
 before tag verification, and timing-safe hash comparison.
 
-**Known limitations (out of scope for this assignment):** single pinned server key, no client
-authentication, no key rotation inside very long sessions. For production you would use TLS 1.3,
+**Known limitations (planned for Phase 2 of the improvement proposal):** single pinned server key,
+no client authentication, no key rotation inside very long sessions. For production you would use TLS 1.3,
 which follows the same design ideas.
 
 ---
 
 ## 5. Installation
 
-Requirements: **Python 3.9+** (tested with 3.14 on Windows 11).
+Requirements: **Python 3.10+** (CI tests 3.10, 3.12 and 3.14 on Windows and Linux).
 
 ```bash
 cd "block cipher"
@@ -240,8 +258,11 @@ PASS/FAIL summary. The transcript is saved to `evidence/demo_transcript.txt`.
 ```bash
 python server.py
 ```
-On first start this creates `keys/server_identity.pem` (private) and `keys/server_identity.pub`
-(public, give it to clients).
+The server asks for a passphrase (twice the first time) and keeps `keys/server_identity.pem`
+encrypted with it. On first start it also writes `keys/server_identity.pub` (public, give it to
+clients). To start without typing, set the passphrase in the environment first, for example
+`$env:SERVER_KEY_PASSPHRASE = "..."` in PowerShell. For a quick throw-away test key only:
+`python server.py --insecure-dev --keys demo_keys`.
 
 **Terminal 2: CLI client**
 ```bash
@@ -281,7 +302,9 @@ The first command prints rounds 1 and 10 in detail. The second prints every roun
 ```bash
 python -m unittest discover -s tests -v
 ```
-There are 16 tests: FIPS-197 AES-128/256 vectors, hand-built GCM equals the library, nonce
+There are 28 tests. The 12 added in v2 cover length padding, the encrypted key at rest
+(refused without a passphrase, wrong passphrase, migration, server start), and refusing v1 clients.
+The original 16 cover: FIPS-197 AES-128/256 vectors, hand-built GCM equals the library, nonce
 uniqueness, tamper/header/replay/direction rejection, path traversal, and end-to-end text and
 multi-chunk file transfer, tamper, replay and MITM over real sockets.
 
@@ -304,6 +327,37 @@ All files in `evidence/` were produced by actually running the system:
 | `demo_transcript.txt` | Full interleaved client + server transcript of `demo.py` (all 6 checks PASS) |
 | `server_log.txt`, `cli_client_output.txt` | Raw text behind the screenshots |
 | `aes_explained_output.txt` | Round-by-round AES trace and hand-built GCM record |
+| `04_wire_capture.png`, `wire_capture_report.txt` | v2: eavesdropper's view. 0 plaintext hits, logged ciphertext found on the wire byte-for-byte, entropy 7.9 bits/byte |
+| `wire_capture.pcap` | v2: the captured session as packets. Open in Wireshark → *Follow TCP Stream* |
+| `benchmark_results.md` | v2: measured AES-GCM speed and 1 / 10 / 100 MB transfer times |
+
+---
+
+## 8. Version 2: Phase 1 improvements
+
+These come from the *Improvement Proposal* (quick wins). Each is listed with its proposal ID and how to see it.
+
+| ID | Improvement | How to see it |
+|---|---|---|
+| S4 | **Length padding.** Plaintext is padded to 256-byte buckets inside the encryption, so sizes leak only coarsely | Client log line `padding : 62 plaintext bytes -> 256 encrypted bytes` |
+| S3 | **Server key encrypted at rest by default** (passphrase, migration of old keys, `--insecure-dev` escape hatch) | `python server.py` prompts; startup line `Private key : ENCRYPTED at rest` |
+| U1 | **Wire capture.** A key-less tap records every byte between client and server, writes a pcap and searches it for the plaintext | `python tools/wire_capture.py` |
+| E2 | **Benchmarks.** Record-layer speed and end-to-end transfer times | `python benchmark.py` (or `--quick`) |
+| E1, E3 | **CI.** GitHub Actions runs ruff, mypy, the 28 tests with coverage, the demo and the wire capture on Windows + Linux | `.github/workflows/ci.yml`, Actions tab on GitHub |
+
+**Measured on the development laptop** (Intel, 8 logical CPUs, Python 3.14):
+- AES-256-GCM encrypts 64 KiB records at about 700 MB/s.
+- A 100 MB file transfers end-to-end in 1.2 s (84 MB/s, localhost), with the server's SHA-256 check passing.
+- Padding adds under 0.5% to file chunks.
+
+See `evidence/benchmark_results.md`.
+
+**Live Wireshark capture (optional).** `wire_capture.py` rebuilds packets from a tap, because
+Windows needs Npcap to sniff loopback traffic. To capture live instead:
+1. Install Wireshark with Npcap.
+2. Start a capture on *Adapter for loopback traffic capture* with the filter `tcp.port == 5050`.
+3. Run `python server.py` and `python client.py`, and send a message.
+4. Use *Follow TCP Stream*: only the `STv2` handshake values and random-looking bytes appear.
 
 ![GUI client](evidence/01_gui_client.png)
 ![Server console](evidence/02_server_console.png)

@@ -36,10 +36,14 @@ def main() -> None:
     dlog = Log("DEMO  ", "blue", transcript)
     out_dir = BASE / "server_received"
 
-    server = SecureServer("127.0.0.1", 0, BASE / "keys", out_dir, slog)
+    # The demo is self-contained, so it uses a throw-away DEVELOPMENT key in
+    # demo_keys/ (unencrypted, git-ignored). Real deployments run server.py,
+    # which keeps keys/server_identity.pem encrypted with a passphrase.
+    server = SecureServer("127.0.0.1", 0, BASE / "demo_keys", out_dir, slog,
+                          allow_plaintext_key=True)
     server.start()
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    pub = BASE / "keys" / "server_identity.pub"
+    pub = BASE / "demo_keys" / "server_identity.pub"
 
     def new_client(key=pub):
         return SecureClient("127.0.0.1", server.port, key, make_event_printer(clog))
@@ -97,7 +101,7 @@ def main() -> None:
         results["replay detected"] = True
 
     dlog.rule("STEP 7: ATTACK - man-in-the-middle with a different server key")
-    load_or_create_identity(BASE / "evidence" / "fake_server_key")
+    load_or_create_identity(BASE / "evidence" / "fake_server_key", allow_plaintext=True)
     c = new_client(BASE / "evidence" / "fake_server_key" / "server_identity.pub")
     try:
         c.connect()

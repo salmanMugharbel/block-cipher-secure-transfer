@@ -27,7 +27,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-PROTOCOL_LABEL = b"SecureTransfer-v1"
+PROTOCOL_LABEL = b"SecureTransfer-v2"
 KEY_SIZE = 32            # 256-bit AES key
 NONCE_SIZE = 12          # 96-bit GCM nonce (the recommended size)
 TAG_SIZE = 16            # 128-bit authentication tag
@@ -38,6 +38,30 @@ MAX_SEQ = 2**64 - 1
 # Record header = 1 byte record type + 8 byte sequence number.
 # It is sent in clear but authenticated as GCM "associated data" (AAD).
 HEADER = struct.Struct(">BQ")
+
+# Length hiding (v2): before encryption every plaintext becomes
+#   4-byte true length || plaintext || zero bytes up to a multiple of PAD_BLOCK
+# so an observer only learns which 256-byte size bucket a message falls in.
+PAD_BLOCK = 256
+_LEN = struct.Struct(">I")
+
+MIN_PASSPHRASE = 8
+_ENCRYPTED_PEM = b"-----BEGIN ENCRYPTED PRIVATE KEY-----"
+
+
+def pad(plaintext: bytes) -> bytes:
+    body = _LEN.pack(len(plaintext)) + plaintext
+    total = -(-len(body) // PAD_BLOCK) * PAD_BLOCK
+    return body + bytes(total - len(body))
+
+
+def unpad(padded: bytes) -> bytes:
+    if len(padded) < _LEN.size or len(padded) % PAD_BLOCK:
+        raise IntegrityError("malformed padding")
+    (n,) = _LEN.unpack_from(padded)
+    if n > len(padded) - _LEN.size or any(padded[_LEN.size + n:]):
+        raise IntegrityError("malformed padding")
+    return padded[_LEN.size:_LEN.size + n]
 
 
 class CryptoError(Exception):
@@ -74,36 +98,81 @@ def key_check_value(key: bytes) -> str:
 # --------------------------------------------------------------------------
 # Long-term server identity (Ed25519)
 # --------------------------------------------------------------------------
-def load_or_create_identity(key_dir: Path) -> Ed25519PrivateKey:
+def _write_private_key(path: Path, key: Ed25519PrivateKey, password: bytes | None) -> None:
+    encryption: serialization.KeySerializationEncryption = (
+        serialization.BestAvailableEncryption(password) if password
+        else serialization.NoEncryption())
+    pem = key.private_bytes(serialization.Encoding.PEM,
+                            serialization.PrivateFormat.PKCS8, encryption)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(pem)
+    try:
+        os.chmod(tmp, 0o600)                        # owner read/write only (POSIX)
+    except OSError:
+        pass
+    os.replace(tmp, path)                           # atomic: never a half-written key
+
+
+def key_file_is_encrypted(key_dir: Path) -> bool | None:
+    """True/False for an existing key file, None when no key exists yet."""
+    priv_path = Path(key_dir) / "server_identity.pem"
+    if not priv_path.exists():
+        return None
+    return priv_path.read_bytes().lstrip().startswith(_ENCRYPTED_PEM)
+
+
+def load_or_create_identity(key_dir: Path, passphrase: str | None = None,
+                            allow_plaintext: bool = False) -> Ed25519PrivateKey:
     """Load the server's Ed25519 identity key, generating it on first run.
 
-    The private key is stored as PKCS#8 PEM. If the environment variable
-    SERVER_KEY_PASSPHRASE is set, the file is encrypted with it
-    (BestAvailableEncryption). The public key is written as hex to
-    `server_identity.pub` - this is the file you hand to clients out-of-band.
+    Since v2 the private key is ENCRYPTED AT REST by default (PKCS#8 PEM with
+    password-based encryption, `BestAvailableEncryption`):
+
+    * new key + passphrase            -> generated and stored encrypted
+    * existing unencrypted key + pass -> migrated: re-written encrypted in place
+    * existing encrypted key          -> needs the right passphrase
+    * no passphrase                   -> refused, unless allow_plaintext=True
+                                         (development / demo / tests only)
+
+    The public key is written as hex to `server_identity.pub` - the file you
+    hand to clients out-of-band.
     """
     key_dir = Path(key_dir)
     priv_path = key_dir / "server_identity.pem"
     pub_path = key_dir / "server_identity.pub"
-    passphrase = os.environ.get("SERVER_KEY_PASSPHRASE")
     password = passphrase.encode() if passphrase else None
+    if password is not None and len(passphrase or "") < MIN_PASSPHRASE:
+        raise CryptoError(f"passphrase must be at least {MIN_PASSPHRASE} characters")
 
-    if priv_path.exists():
-        key = serialization.load_pem_private_key(priv_path.read_bytes(), password=password)
-        if not isinstance(key, Ed25519PrivateKey):
-            raise CryptoError(f"{priv_path} is not an Ed25519 private key")
-    else:
+    encrypted = key_file_is_encrypted(key_dir)
+    if encrypted is None:                                   # first run
+        if password is None and not allow_plaintext:
+            raise CryptoError("a passphrase is required to protect the new server key "
+                              "(or use --insecure-dev for a throw-away development key)")
         key_dir.mkdir(parents=True, exist_ok=True)
-        key = Ed25519PrivateKey.generate()          # uses the OS CSPRNG
-        encryption = (serialization.BestAvailableEncryption(password)
-                      if password else serialization.NoEncryption())
-        pem = key.private_bytes(serialization.Encoding.PEM,
-                                serialization.PrivateFormat.PKCS8, encryption)
-        priv_path.write_bytes(pem)
+        key = Ed25519PrivateKey.generate()                  # uses the OS CSPRNG
+        _write_private_key(priv_path, key, password)
+    elif encrypted:
+        if password is None:
+            raise CryptoError("the server key is encrypted - provide its passphrase "
+                              "(SERVER_KEY_PASSPHRASE or the prompt)")
         try:
-            os.chmod(priv_path, 0o600)              # owner read/write only (POSIX)
-        except OSError:
-            pass
+            loaded = serialization.load_pem_private_key(priv_path.read_bytes(), password=password)
+        except ValueError:
+            raise CryptoError("wrong passphrase for the server key") from None
+        if not isinstance(loaded, Ed25519PrivateKey):
+            raise CryptoError(f"{priv_path} is not an Ed25519 private key")
+        key = loaded
+    else:                                                   # existing plaintext key
+        loaded = serialization.load_pem_private_key(priv_path.read_bytes(), password=None)
+        if not isinstance(loaded, Ed25519PrivateKey):
+            raise CryptoError(f"{priv_path} is not an Ed25519 private key")
+        key = loaded
+        if password is not None:
+            _write_private_key(priv_path, key, password)    # migrate to encrypted
+        elif not allow_plaintext:
+            raise CryptoError("the server key is stored UNENCRYPTED - provide a passphrase "
+                              "to encrypt it, or use --insecure-dev")
 
     pub_raw = key.public_key().public_bytes_raw()
     pub_path.write_text(pub_raw.hex() + "\n", encoding="ascii")
@@ -164,6 +233,7 @@ class SealedRecord:
     header: bytes
     ciphertext: bytes
     tag: bytes
+    plaintext_len: int = 0
 
     @property
     def wire(self) -> bytes:
@@ -214,9 +284,10 @@ class RecordCipher:
         seq = self._seq
         header = HEADER.pack(rtype, seq)
         nonce = self._nonce(seq)
-        out = self._aead.encrypt(nonce, plaintext, header)   # ciphertext || tag
+        out = self._aead.encrypt(nonce, pad(plaintext), header)   # ciphertext || tag
         self._seq += 1
-        return SealedRecord(rtype, seq, nonce, header, out[:-TAG_SIZE], out[-TAG_SIZE:])
+        return SealedRecord(rtype, seq, nonce, header, out[:-TAG_SIZE], out[-TAG_SIZE:],
+                            len(plaintext))
 
     def open(self, frame: bytes) -> OpenedRecord:
         """Verify + decrypt one record. Raises before releasing any plaintext
@@ -232,7 +303,7 @@ class RecordCipher:
         nonce = self._nonce(seq)
         body = frame[HEADER.size:]
         try:
-            plaintext = self._aead.decrypt(nonce, body, header)
+            plaintext = unpad(self._aead.decrypt(nonce, body, header))
         except InvalidTag:
             raise IntegrityError(
                 "authentication tag mismatch - ciphertext, tag or header was modified") from None

@@ -37,12 +37,13 @@ def wait_port(port: int, timeout: float = 10) -> None:
 
 
 def colour_for(line: str):
-    l = line.lower()
-    if any(w in l for w in ("!!!", "rejected", "failure", "error", "invalid", "mismatch")):
+    low = line.lower()
+    if any(w in low for w in ("!!!", "rejected", "failure", "error", "invalid", "mismatch", "leak")):
         return (255, 107, 107)
-    if any(w in l for w in ("plaintext", "verified", "recovered", "identical", "handshake complete")):
+    if any(w in low for w in ("plaintext", "verified", "recovered", "identical", "handshake complete",
+                              "not visible", "byte-for-byte")):
         return (126, 231, 135)
-    if any(w in l for w in ("ciphertext", "nonce", "auth tag", "aad header", "<<<", ">>>")):
+    if any(w in low for w in ("ciphertext", "nonce", "auth tag", "aad header", "<<<", ">>>")):
         return (240, 163, 58)
     if "=====" in line:
         return (121, 192, 255)
@@ -54,7 +55,7 @@ def render(text_file: Path, png: Path, title: str, max_lines: int = 140) -> None
     font = ImageFont.truetype("C:/Windows/Fonts/consola.ttf", 15) if Path(
         "C:/Windows/Fonts/consola.ttf").exists() else ImageFont.load_default()
     lh, pad = 19, 14
-    width = max(900, min(1900, int(max((font.getlength(l) for l in lines), default=600)) + 2 * pad))
+    width = max(900, min(1900, int(max((font.getlength(ln) for ln in lines), default=600)) + 2 * pad))
     img = Image.new("RGB", (width, pad * 2 + lh * (len(lines) + 2)), (13, 17, 23))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, width, lh + pad], fill=(36, 41, 47))
@@ -69,14 +70,17 @@ def main() -> None:
     EVID.mkdir(exist_ok=True)
     log = EVID / "server_log.txt"
     log.unlink(missing_ok=True)
-    server = subprocess.Popen([PY, str(ROOT / "server.py"), "--port", str(PORT), "--log-file", str(log)],
+    keys = ROOT / "demo_keys"                       # throw-away development key
+    pub = str(keys / "server_identity.pub")
+    server = subprocess.Popen([PY, str(ROOT / "server.py"), "--port", str(PORT), "--log-file", str(log),
+                               "--keys", str(keys), "--insecure-dev"],
                               cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     try:
         wait_port(PORT)
-        subprocess.run([PY, str(ROOT / "gui_client.py"), "--port", str(PORT), "--auto",
-                        "--screenshot", str(EVID / "01_gui_client.png")], cwd=ROOT, check=True,
-                       timeout=60)
-        cli = subprocess.run([PY, str(ROOT / "client.py"), "--port", str(PORT),
+        subprocess.run([PY, str(ROOT / "gui_client.py"), "--port", str(PORT), "--server-key", pub,
+                        "--auto", "--screenshot", str(EVID / "01_gui_client.png")], cwd=ROOT,
+                       check=True, timeout=60)
+        cli = subprocess.run([PY, str(ROOT / "client.py"), "--port", str(PORT), "--server-key", pub,
                               "--message", "Hello from the command-line client!",
                               "--file", str(ROOT / "samples" / "secret_report.txt"),
                               "--tamper-test", "--replay-test"],

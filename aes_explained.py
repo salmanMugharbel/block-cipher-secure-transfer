@@ -121,15 +121,24 @@ def encrypt_block(key: bytes, block: bytes, trace=None) -> bytes:
     t = trace or (lambda *a: None)
     s = list(block)
     t(0, "input", s)
-    s = add_round_key(s, rks[0]); t(0, "AddRoundKey", s)
+    s = add_round_key(s, rks[0])
+    t(0, "AddRoundKey", s)
     for rnd in range(1, nr):
-        s = sub_bytes(s);             t(rnd, "SubBytes", s)
-        s = shift_rows(s);            t(rnd, "ShiftRows", s)
-        s = mix_columns(s);           t(rnd, "MixColumns", s)
-        s = add_round_key(s, rks[rnd]); t(rnd, "AddRoundKey", s)
-    s = sub_bytes(s);                 t(nr, "SubBytes", s)
-    s = shift_rows(s);                t(nr, "ShiftRows", s)
-    s = add_round_key(s, rks[nr]);    t(nr, "AddRoundKey", s)   # no MixColumns in last round
+        s = sub_bytes(s)
+        t(rnd, "SubBytes", s)
+        s = shift_rows(s)
+        t(rnd, "ShiftRows", s)
+        s = mix_columns(s)
+        t(rnd, "MixColumns", s)
+        s = add_round_key(s, rks[rnd])
+        t(rnd, "AddRoundKey", s)
+    # last round: no MixColumns
+    s = sub_bytes(s)
+    t(nr, "SubBytes", s)
+    s = shift_rows(s)
+    t(nr, "ShiftRows", s)
+    s = add_round_key(s, rks[nr])
+    t(nr, "AddRoundKey", s)
     return bytes(s)
 
 
@@ -302,7 +311,9 @@ def main() -> None:
     print("GCM fixes this: every block is XORed with AES(unique counter), and a tag adds integrity.")
 
     # ---------------- PART 3 ----------------
-    banner("PART 3 - AES-256-GCM by hand, exactly as one protocol record is built")
+    banner("PART 3 - AES-256-GCM by hand, with the protocol's nonce and header\n"
+           " (the real protocol first pads the plaintext to a 256-byte bucket; skipped here\n"
+           "  so the three blocks stay readable)")
     key = os.urandom(32)
     nonce = b"C2S\x00" + struct.pack(">Q", 0)        # same nonce layout as the real protocol
     aad = struct.pack(">BQ", 1, 0)                   # record header: type=TEXT, seq=0

@@ -13,20 +13,25 @@ authentication tag, decrypts it and prints the recovered PLAINTEXT.
 from __future__ import annotations
 
 import argparse
+import getpass
 import hashlib
 import hmac
 import json
 import os
 import re
 import socket
+import sys
 import threading
 from pathlib import Path
 
 from securechat.crypto_engine import (
+    MIN_PASSPHRASE,
+    CryptoError,
     HandshakeError,
     IntegrityError,
     ReplayError,
     fingerprint,
+    key_file_is_encrypted,
     load_or_create_identity,
 )
 from securechat.display import Log, hexstr, preview_text
@@ -128,8 +133,11 @@ class SecureServer:
     def __init__(self, host: str = "127.0.0.1", port: int = DEFAULT_PORT,
                  key_dir: Path = BASE_DIR / "keys", out_dir: Path = BASE_DIR / "server_received",
                  log: Log | None = None, max_file_size: int = DEFAULT_MAX_FILE,
-                 verbose: bool = False):
+                 verbose: bool = False, passphrase: str | None = None,
+                 allow_plaintext_key: bool = False):
         self.host, self.port = host, port
+        self.passphrase = passphrase
+        self.allow_plaintext_key = allow_plaintext_key
         self.key_dir, self.out_dir = Path(key_dir), Path(out_dir)
         self.log = log or Log("SERVER", "magenta")
         self.max_file_size = max_file_size
@@ -140,7 +148,11 @@ class SecureServer:
 
     # ------------------------------------------------------------------
     def start(self) -> None:
-        self.identity = load_or_create_identity(self.key_dir)
+        self.identity = load_or_create_identity(self.key_dir, self.passphrase,
+                                                self.allow_plaintext_key)
+        key_state = ("ENCRYPTED at rest (passphrase-protected PKCS#8)"
+                     if key_file_is_encrypted(self.key_dir)
+                     else "UNENCRYPTED - development mode only (--insecure-dev)")
         pub = self.identity.public_key().public_bytes_raw()
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if os.name != "nt":
@@ -155,6 +167,7 @@ class SecureServer:
         log.line(f"Listening on {self.host}:{self.port}")
         log.line(f"Identity key : Ed25519, public key in {self.key_dir / 'server_identity.pub'}")
         log.line(f"Fingerprint  : {fingerprint(pub)}")
+        log.line(f"Private key  : {key_state}")
         log.line(f"Files saved to: {self.out_dir}")
         log.line("Waiting for clients...  (Ctrl+C to stop)")
 
@@ -300,6 +313,50 @@ class SecureServer:
                 receiver.abort()
 
 
+def _interactive_console() -> bool:
+    """True only for a real terminal. On Windows `isatty()` is also True for
+    the NUL device (stdin redirected from nowhere), where a getpass() prompt
+    would wait forever - so ask Windows whether stdin is an actual console."""
+    if not sys.stdin.isatty():
+        return False
+    if sys.platform == "win32":
+        import ctypes
+        import msvcrt
+        try:
+            handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+            mode = ctypes.c_uint32()
+            return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+        except OSError:
+            return False
+    return True
+
+
+def resolve_passphrase(key_dir: Path, insecure_dev: bool) -> str | None:
+    """Passphrase for the server key: SERVER_KEY_PASSPHRASE, else an
+    interactive prompt (asked twice when a new encryption is set up)."""
+    env = os.environ.get("SERVER_KEY_PASSPHRASE")
+    if env:
+        return env
+    if insecure_dev:
+        return None
+    if not _interactive_console():
+        raise CryptoError("no passphrase: set SERVER_KEY_PASSPHRASE or run in a terminal "
+                          "(or --insecure-dev for development)")
+    state = key_file_is_encrypted(key_dir)
+    if state:
+        return getpass.getpass("Server key passphrase: ")
+    print("The server's private key will be stored ENCRYPTED. "
+          + ("Encrypting the existing key." if state is False else "Creating a new key."))
+    while True:
+        first = getpass.getpass(f"New passphrase (min {MIN_PASSPHRASE} chars): ")
+        if len(first) < MIN_PASSPHRASE:
+            print("Too short.")
+        elif getpass.getpass("Repeat passphrase: ") != first:
+            print("Passphrases do not match.")
+        else:
+            return first
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="AES-256-GCM secure transfer server")
     ap.add_argument("--host", default="127.0.0.1")
@@ -309,11 +366,18 @@ def main() -> None:
                     help="where received files are stored")
     ap.add_argument("--log-file", type=Path, help="also write the log to this file")
     ap.add_argument("--verbose", action="store_true", help="log every file chunk record")
+    ap.add_argument("--insecure-dev", action="store_true",
+                    help="allow an UNENCRYPTED server key (development/demo only)")
     args = ap.parse_args()
 
-    server = SecureServer(args.host, args.port, args.keys, args.out,
-                          Log("SERVER", "magenta", args.log_file), verbose=args.verbose)
-    server.start()
+    try:
+        passphrase = resolve_passphrase(args.keys, args.insecure_dev)
+        server = SecureServer(args.host, args.port, args.keys, args.out,
+                              Log("SERVER", "magenta", args.log_file), verbose=args.verbose,
+                              passphrase=passphrase, allow_plaintext_key=args.insecure_dev)
+        server.start()
+    except CryptoError as exc:
+        sys.exit(f"Cannot start server: {exc}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

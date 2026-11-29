@@ -1,96 +1,102 @@
-[21:40:11] [CLIENT] Connecting to 127.0.0.1:5099 ...
-[21:40:11] [CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
-[21:40:11] [CLIENT]   server fingerprint : bc9c 7f3b 4e1f 3036 ec1f 0105 8efc b5e6
-[21:40:11] [CLIENT]   client X25519 pub  : ce417faf ce0c8498 a5e88f1a d8d8f7b5 df62adfe a4df1f90 ef0ff237 3741907e
-[21:40:11] [CLIENT]   server X25519 pub  : 9edf1125 35a14051 40c4b2b8 73be20d3 bd13e548 e6b7eb2b 70a817b0 5410596d
-[21:40:11] [CLIENT]   server signature   : ce6f96ae 5023a35b f9212575 61ee3c29 ... (+48 more bytes)
-[21:40:11] [CLIENT]   session id         : 1083bef6f4755a80
-[21:40:11] [CLIENT]   HKDF-SHA256 -> AES-256 keys  c2s KCV=d9ec5f4bd51f  s2c KCV=5d712b0f18d0
-[21:40:11] [CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
-[21:40:11] [CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
-[21:40:11] [CLIENT]   plaintext  : 'Hello from the command-line client!'
-[21:40:11] [CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
-[21:40:11] [CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
-[21:40:11] [CLIENT]   ciphertext : 1d0d9784 f102f10c df658878 5ce74e4a b9c44d39 813feb11 5dbdf9cf 73fb4483 915e4d
-[21:40:11] [CLIENT]   auth tag   : 72083701 ffd46c9e 909a78bc 1f726c8a
-[21:40:11] [CLIENT]   on the wire: 64 bytes = 4 length + 9 header + 35 ciphertext + 16 tag
-[21:40:11] [CLIENT] <<< Server ACK #0 received and decrypted (s2c key)
-[21:40:11] [CLIENT]   ciphertext : 44215b4f 9c36fb7b 89486550 7bedd963 c9985d8d 598e6ba9 e977a0fe f897a196 ... (+148 more bytes)
-[21:40:11] [CLIENT]   plaintext  : {"status": "ok", "kind": "text", "bytes": 35, "sha256": "8b2b1ce841ae74114da2d03f8c1d0371e4d82f6b7e631179a1a95e51da9826a6", "note": "message authenticated and decrypted by server"}
-[21:40:11] [CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (8b2b1ce841ae74114da2d03f...)
-[21:40:11] [CLIENT] Sending file 'secret_report.txt' (603 bytes, 1 encrypted chunk record(s), SHA-256 81e8a1bc535b93a5...)
-[21:40:11] [CLIENT] >>> FILE_START record #1: encrypted with AES-256-GCM and sent
-[21:40:11] [CLIENT]   plaintext  : '{"name": "secret_report.txt", "size": 603, "sha256": "81e8a1bc535b93a52de283b69c4a4b40af3c2a5e19d54916ffa5a40f4b01db8f"}'
-[21:40:11] [CLIENT]   nonce (IV) : 43325300 00000000 00000001   (direction prefix + seq 1)
-[21:40:11] [CLIENT]   AAD header : 020000000000000001   (type=2, seq=1, authenticated)
-[21:40:11] [CLIENT]   ciphertext : 74201493 2218cee2 bfdd2692 100f4614 4b4f8d97 c1a93638 e5b0d515 ce99170c 9de6c02d b2b98bb5 69dc344b 821fe66b ... (+72 more bytes)
-[21:40:11] [CLIENT]   auth tag   : 1d1112d5 26565712 eb5cf493 9c656a03
-[21:40:11] [CLIENT]   on the wire: 149 bytes = 4 length + 9 header + 120 ciphertext + 16 tag
-[21:40:11] [CLIENT] >>> FILE_CHUNK 1/1 record #2: encrypted with AES-256-GCM and sent
-[21:40:11] [CLIENT]   plaintext  : 'CONFIDENTIAL - QUARTERLY SECURITY REPORT\n========================================\n\nTo:   Server Operations\nFrom: Client Workstation\n\n1. All client-to-server tra... (+443 chars)'
-[21:40:11] [CLIENT]   nonce (IV) : 43325300 00000000 00000002   (direction prefix + seq 2)
-[21:40:11] [CLIENT]   AAD header : 030000000000000002   (type=3, seq=2, authenticated)
-[21:40:11] [CLIENT]   ciphertext : 03750c95 6ab72ffb 4f4e2629 d8e104e2 0b50948c 765450ec 8835e836 1ba08b37 b1c7c420 65411295 e01d5762 fa47fd2b ... (+555 more bytes)
-[21:40:11] [CLIENT]   auth tag   : 80872ff0 fffdd6d7 cae745e0 1649a221
-[21:40:11] [CLIENT]   on the wire: 632 bytes = 4 length + 9 header + 603 ciphertext + 16 tag
-[21:40:11] [CLIENT]   ... 603/603 bytes encrypted & sent (1 chunk records, 100%)
-[21:40:11] [CLIENT] >>> FILE_END record #3: encrypted with AES-256-GCM and sent
-[21:40:11] [CLIENT]   plaintext  : (empty)
-[21:40:11] [CLIENT]   nonce (IV) : 43325300 00000000 00000003   (direction prefix + seq 3)
-[21:40:11] [CLIENT]   AAD header : 040000000000000003   (type=4, seq=3, authenticated)
-[21:40:11] [CLIENT]   ciphertext : (empty)
-[21:40:11] [CLIENT]   auth tag   : 74e0a17e ce0bfab3 7613f05e c7856e81
-[21:40:11] [CLIENT]   on the wire: 29 bytes = 4 length + 9 header + 0 ciphertext + 16 tag
-[21:40:11] [CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
-[21:40:11] [CLIENT]   ciphertext : 26bd7c9c 72ca01a0 6f40e44d 5bf5c3ae 8cd7a605 78cde796 77fd302c 9a5add2d ... (+139 more bytes)
-[21:40:11] [CLIENT]   plaintext  : {"status": "ok", "kind": "file", "saved_as": "secret_report_1.txt", "size": 603, "chunks": 1, "sha256": "81e8a1bc535b93a52de283b69c4a4b40af3c2a5e19d54916ffa5a40f4b01db8f"}
-[21:40:11] [CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (81e8a1bc535b93a52de283b6...)
-[21:40:11] [CLIENT] Disconnected.
-[21:40:11] [CLIENT] ======== ATTACK 1: ciphertext modified in transit ========
-[21:40:11] [CLIENT] Connecting to 127.0.0.1:5099 ...
-[21:40:11] [CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
-[21:40:11] [CLIENT]   server fingerprint : bc9c 7f3b 4e1f 3036 ec1f 0105 8efc b5e6
-[21:40:11] [CLIENT]   client X25519 pub  : cecb9d88 8692dec8 a946da6f abf2f6fb 4623d4e3 e882a2ca 093e4ada a0419a1e
-[21:40:11] [CLIENT]   server X25519 pub  : bc9e28ab 40e42472 f0503b7a 1e8da84d 561c69f2 c90cd843 7528c430 20775327
-[21:40:11] [CLIENT]   server signature   : e456c05c b30349fe 3dd8a36b c6934762 ... (+48 more bytes)
-[21:40:11] [CLIENT]   session id         : acdd2112279c59fe
-[21:40:11] [CLIENT]   HKDF-SHA256 -> AES-256 keys  c2s KCV=324c6da40508  s2c KCV=e406d89d09f4
-[21:40:11] [CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
-[21:40:11] [CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
-[21:40:11] [CLIENT]   !! ATTACK SIMULATION: 1 bit of the ciphertext is flipped in transit
-[21:40:11] [CLIENT]   plaintext  : 'Transfer $100 to Alice'
-[21:40:11] [CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
-[21:40:11] [CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
-[21:40:11] [CLIENT]   ciphertext : 971e84dd 9a2af12f b180e44c 5d9f24ba d60aefd9 0e47
-[21:40:11] [CLIENT]   auth tag   : 36ddd5b2 077e10c5 0f2416c5 52bb1e65
-[21:40:11] [CLIENT]   on the wire: 51 bytes = 4 length + 9 header + 22 ciphertext + 16 tag
-[21:40:11] [CLIENT] <<< Server ERROR #0 received and decrypted (s2c key)
-[21:40:11] [CLIENT]   ciphertext : d7f8d936 1939507c 8631ccd5 8183e048 0ff4518c f1c541f4 9d7a84ab 792030c3 ... (+60 more bytes)
-[21:40:11] [CLIENT]   plaintext  : {"status": "error", "reason": "integrity check failed (GCM tag mismatch) - record rejected"}
-[21:40:11] [CLIENT] As expected the server REJECTED the tampered record: integrity check failed (GCM tag mismatch) - record rejected
-[21:40:11] [CLIENT] ======== ATTACK 2: replay of a captured record ========
-[21:40:11] [CLIENT] Connecting to 127.0.0.1:5099 ...
-[21:40:11] [CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
-[21:40:11] [CLIENT]   server fingerprint : bc9c 7f3b 4e1f 3036 ec1f 0105 8efc b5e6
-[21:40:11] [CLIENT]   client X25519 pub  : 44d73554 70e7c91f 1c638dac 5cd80d63 8deeab83 87d80897 69711f40 6da57d61
-[21:40:11] [CLIENT]   server X25519 pub  : c7519fb5 ee3e9c10 23bf21fc 0f4f26cd 93af7830 21192a8e 202d97bc 777d1903
-[21:40:11] [CLIENT]   server signature   : d579b4b8 c65cd2a8 35c738ed 73a10b44 ... (+48 more bytes)
-[21:40:11] [CLIENT]   session id         : 321d6bb73895df43
-[21:40:11] [CLIENT]   HKDF-SHA256 -> AES-256 keys  c2s KCV=3ee9c13524bf  s2c KCV=64373c441417
-[21:40:11] [CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
-[21:40:11] [CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
-[21:40:11] [CLIENT]   plaintext  : 'Pay invoice #42 once'
-[21:40:11] [CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
-[21:40:11] [CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
-[21:40:11] [CLIENT]   ciphertext : 1768d738 9800815e efa3cee9 17d18164 37f1b054
-[21:40:11] [CLIENT]   auth tag   : 34f4daf2 259732e5 de71c25d 0dae53c1
-[21:40:11] [CLIENT]   on the wire: 49 bytes = 4 length + 9 header + 20 ciphertext + 16 tag
-[21:40:11] [CLIENT] <<< Server ACK #0 received and decrypted (s2c key)
-[21:40:11] [CLIENT]   ciphertext : 02591f6a 0f49dfac e355a4d5 5e253724 a89dff7f 0d6a3e50 4fa414c7 15e3661c ... (+148 more bytes)
-[21:40:11] [CLIENT]   plaintext  : {"status": "ok", "kind": "text", "bytes": 20, "sha256": "e11e4b03bd7366bc34d8461059e128dae21d290260653214f3d9452df3f82a92", "note": "message authenticated and decrypted by server"}
-[21:40:11] [CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (e11e4b03bd7366bc34d84610...)
-[21:40:11] [CLIENT] ATTACK SIMULATION: re-sending the previous frame byte-for-byte (replay attack)
-[21:40:11] [CLIENT] <<< Server ERROR #1 received and decrypted (s2c key)
-[21:40:11] [CLIENT]   ciphertext : 7b618bfd dfa7194b 66adcbdc e74de80a 43c89ada e14ae746 dfa74644 14f50f8b ... (+100 more bytes)
-[21:40:11] [CLIENT]   plaintext  : {"status": "error", "reason": "replay detected - unexpected sequence number 0 (expected 1) - replayed, reordered or dropped record"}
-[21:40:11] [CLIENT] As expected the server REJECTED the replayed record: replay detected - unexpected sequence number 0 (expected 1) - replayed, reordered or dropped record
+[17:07:09] [CLIENT] Connecting to 127.0.0.1:5099 ...
+[17:07:09] [CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[17:07:09] [CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[17:07:09] [CLIENT]   client X25519 pub  : d9dd086d b2674d0a a9147a80 ec84188b 9a35477b fb4b7c3e b72161ec 80922946
+[17:07:09] [CLIENT]   server X25519 pub  : 83440789 e0ae62d9 1ed14c97 6c06e045 2736dc70 7d176f35 93a60d3b d1f80f19
+[17:07:09] [CLIENT]   server signature   : 4fc60858 a0c7e3f1 a0fa6756 c6410340 ... (+48 more bytes)
+[17:07:09] [CLIENT]   session id         : 65b151bcc3938a61
+[17:07:09] [CLIENT]   HKDF-SHA256 -> AES-256 keys  c2s KCV=aaa677ba7e95  s2c KCV=3f6dc12c877d
+[17:07:09] [CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[17:07:09] [CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
+[17:07:09] [CLIENT]   plaintext  : 'Hello from the command-line client!'
+[17:07:09] [CLIENT]   padding    : 35 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[17:07:09] [CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
+[17:07:09] [CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
+[17:07:09] [CLIENT]   ciphertext : 8ed31de7 8f19b567 59df1b56 0231e2e0 44eebc20 0105f4f6 3ab514f8 3f3eed91 58613344 7d967767 4e856408 2a6837cf ... (+208 more bytes)
+[17:07:09] [CLIENT]   auth tag   : ac60219c 09ceeceb 1d51c560 2eb2f268
+[17:07:09] [CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[17:07:09] [CLIENT] <<< Server ACK #0 received and decrypted (s2c key)
+[17:07:09] [CLIENT]   ciphertext : 9ed54205 16399ba3 6601c7d2 112558af ea77c375 21a9a643 de571e9a 678ac2a0 ... (+224 more bytes)
+[17:07:09] [CLIENT]   plaintext  : {"status": "ok", "kind": "text", "bytes": 35, "sha256": "8b2b1ce841ae74114da2d03f8c1d0371e4d82f6b7e631179a1a95e51da9826a6", "note": "message authenticated and decrypted by server"}
+[17:07:09] [CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (8b2b1ce841ae74114da2d03f...)
+[17:07:09] [CLIENT] Sending file 'secret_report.txt' (603 bytes, 1 encrypted chunk record(s), SHA-256 81e8a1bc535b93a5...)
+[17:07:09] [CLIENT] >>> FILE_START record #1: encrypted with AES-256-GCM and sent
+[17:07:09] [CLIENT]   plaintext  : '{"name": "secret_report.txt", "size": 603, "sha256": "81e8a1bc535b93a52de283b69c4a4b40af3c2a5e19d54916ffa5a40f4b01db8f"}'
+[17:07:09] [CLIENT]   padding    : 120 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[17:07:09] [CLIENT]   nonce (IV) : 43325300 00000000 00000001   (direction prefix + seq 1)
+[17:07:09] [CLIENT]   AAD header : 020000000000000001   (type=2, seq=1, authenticated)
+[17:07:09] [CLIENT]   ciphertext : 0183457d 35bd8347 4f7af277 b3f32fb0 45246216 e868128f f08d12a2 1883b797 30fe8481 c036f833 cea9136a 973048d5 ... (+208 more bytes)
+[17:07:09] [CLIENT]   auth tag   : 62523d0b 1b67fa7e 92ef213d 9c8b8f09
+[17:07:09] [CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[17:07:09] [CLIENT] >>> FILE_CHUNK 1/1 record #2: encrypted with AES-256-GCM and sent
+[17:07:09] [CLIENT]   plaintext  : 'CONFIDENTIAL - QUARTERLY SECURITY REPORT\n========================================\n\nTo:   Server Operations\nFrom: Client Workstation\n\n1. All client-to-server tra... (+443 chars)'
+[17:07:09] [CLIENT]   padding    : 603 plaintext bytes -> 768 encrypted bytes (256-byte buckets hide the exact length)
+[17:07:09] [CLIENT]   nonce (IV) : 43325300 00000000 00000002   (direction prefix + seq 2)
+[17:07:09] [CLIENT]   AAD header : 030000000000000002   (type=3, seq=2, authenticated)
+[17:07:09] [CLIENT]   ciphertext : 9b3760f2 e31f4271 5e723660 0bbd77a4 9c7520ee 3e00c5aa 9a1bb90c 658a5937 2e731ea4 fb8d38a1 fdcb476f f0f53936 ... (+720 more bytes)
+[17:07:09] [CLIENT]   auth tag   : 42d9f9ff 08055fea a676b8af b9ad788b
+[17:07:09] [CLIENT]   on the wire: 797 bytes = 4 length + 9 header + 768 ciphertext + 16 tag
+[17:07:09] [CLIENT]   ... 603/603 bytes encrypted & sent (1 chunk records, 100%)
+[17:07:09] [CLIENT] >>> FILE_END record #3: encrypted with AES-256-GCM and sent
+[17:07:09] [CLIENT]   plaintext  : (empty)
+[17:07:09] [CLIENT]   padding    : 0 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[17:07:09] [CLIENT]   nonce (IV) : 43325300 00000000 00000003   (direction prefix + seq 3)
+[17:07:09] [CLIENT]   AAD header : 040000000000000003   (type=4, seq=3, authenticated)
+[17:07:09] [CLIENT]   ciphertext : 916aa081 3b2fe4fb de2e3b92 df0620c8 f410718c ba25b83f 6d6bfebc 5ebaca01 7b1a8064 ee1f3e51 254ef855 1675189d ... (+208 more bytes)
+[17:07:09] [CLIENT]   auth tag   : 47b7bcea 4b2673af e1797b14 355868bd
+[17:07:09] [CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[17:07:09] [CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
+[17:07:09] [CLIENT]   ciphertext : 1109c231 a93728b1 16991e95 57024fa0 34c63ef0 deb6b37d 732ff6e3 40b00a34 ... (+224 more bytes)
+[17:07:09] [CLIENT]   plaintext  : {"status": "ok", "kind": "file", "saved_as": "secret_report_1.txt", "size": 603, "chunks": 1, "sha256": "81e8a1bc535b93a52de283b69c4a4b40af3c2a5e19d54916ffa5a40f4b01db8f"}
+[17:07:09] [CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (81e8a1bc535b93a52de283b6...)
+[17:07:09] [CLIENT] Disconnected.
+[17:07:09] [CLIENT] ======== ATTACK 1: ciphertext modified in transit ========
+[17:07:09] [CLIENT] Connecting to 127.0.0.1:5099 ...
+[17:07:09] [CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[17:07:09] [CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[17:07:09] [CLIENT]   client X25519 pub  : 22391da2 f0cd1521 5489f64f 03164abf b8ef257b 67b52214 156d3b15 3c838734
+[17:07:09] [CLIENT]   server X25519 pub  : bc9f5647 13b05ade 86bc2385 62179411 a0466a95 9feeee7e 17542bb6 14bdd318
+[17:07:09] [CLIENT]   server signature   : 47ab9c24 0b399502 13beb037 b4f68e6f ... (+48 more bytes)
+[17:07:09] [CLIENT]   session id         : c9e579f44814399a
+[17:07:09] [CLIENT]   HKDF-SHA256 -> AES-256 keys  c2s KCV=da380d31f56d  s2c KCV=64cd7cc28187
+[17:07:09] [CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[17:07:09] [CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
+[17:07:09] [CLIENT]   !! ATTACK SIMULATION: 1 bit of the ciphertext is flipped in transit
+[17:07:09] [CLIENT]   plaintext  : 'Transfer $100 to Alice'
+[17:07:09] [CLIENT]   padding    : 22 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[17:07:09] [CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
+[17:07:09] [CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
+[17:07:09] [CLIENT]   ciphertext : cdf04bc2 59762b05 7a3b2d97 979a5aa6 eff80a41 adc6bdb3 7e0bafca f4896a6f d76167c8 67f310fe 6daacc35 13c7083e ... (+208 more bytes)
+[17:07:09] [CLIENT]   auth tag   : 89a7cab5 b2d87842 fa7af7f7 a67a5f80
+[17:07:09] [CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[17:07:09] [CLIENT] <<< Server ERROR #0 received and decrypted (s2c key)
+[17:07:09] [CLIENT]   ciphertext : d18df64d f2fb59da dd18ba9e 02589a8c 2fb161c5 93d178eb 5ce663d7 2b5a9d46 ... (+224 more bytes)
+[17:07:09] [CLIENT]   plaintext  : {"status": "error", "reason": "integrity check failed (GCM tag mismatch) - record rejected"}
+[17:07:09] [CLIENT] As expected the server REJECTED the tampered record: integrity check failed (GCM tag mismatch) - record rejected
+[17:07:09] [CLIENT] ======== ATTACK 2: replay of a captured record ========
+[17:07:09] [CLIENT] Connecting to 127.0.0.1:5099 ...
+[17:07:09] [CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[17:07:09] [CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[17:07:09] [CLIENT]   client X25519 pub  : 4690e4d7 af8c2591 1caa84e9 a56f634c 3282fcdf 3a4c8cc0 3eec47bd a54c0f60
+[17:07:09] [CLIENT]   server X25519 pub  : 42c5b89f 4296e0ee 552c03c9 2b9a9d55 47cce3d5 d44922c9 f86d809d 2c7eb438
+[17:07:09] [CLIENT]   server signature   : 4163b8c9 164d1c36 13604db4 43166aff ... (+48 more bytes)
+[17:07:09] [CLIENT]   session id         : 3011a1c9cce3a0a5
+[17:07:09] [CLIENT]   HKDF-SHA256 -> AES-256 keys  c2s KCV=abbf0fd230a4  s2c KCV=39267e7d6357
+[17:07:09] [CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[17:07:09] [CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
+[17:07:09] [CLIENT]   plaintext  : 'Pay invoice #42 once'
+[17:07:09] [CLIENT]   padding    : 20 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[17:07:09] [CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
+[17:07:09] [CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
+[17:07:09] [CLIENT]   ciphertext : 427f81d7 5a335e82 f512fcb3 d547a3af 59a43179 06eb857a 22734b94 30f2accd 59a0d863 ef3546aa 5441c0d7 1a556715 ... (+208 more bytes)
+[17:07:09] [CLIENT]   auth tag   : eea27cd3 62bece73 fd750d6a 04ce53cf
+[17:07:09] [CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[17:07:09] [CLIENT] <<< Server ACK #0 received and decrypted (s2c key)
+[17:07:09] [CLIENT]   ciphertext : 9bda452c ab7b5059 d6b04b43 663a3024 9038a24a 568d7119 3b5cfbae a0a642d2 ... (+224 more bytes)
+[17:07:09] [CLIENT]   plaintext  : {"status": "ok", "kind": "text", "bytes": 20, "sha256": "e11e4b03bd7366bc34d8461059e128dae21d290260653214f3d9452df3f82a92", "note": "message authenticated and decrypted by server"}
+[17:07:09] [CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (e11e4b03bd7366bc34d84610...)
+[17:07:09] [CLIENT] ATTACK SIMULATION: re-sending the previous frame byte-for-byte (replay attack)
+[17:07:09] [CLIENT] <<< Server ERROR #1 received and decrypted (s2c key)
+[17:07:09] [CLIENT]   ciphertext : 72731e3e a94a8da6 2d5bdc1b 34bf7490 1a392dfa ae787c37 8fc39f6d 1831b90d ... (+224 more bytes)
+[17:07:09] [CLIENT]   plaintext  : {"status": "error", "reason": "replay detected - unexpected sequence number 0 (expected 1) - replayed, reordered or dropped record"}
+[17:07:09] [CLIENT] As expected the server REJECTED the replayed record: replay detected - unexpected sequence number 0 (expected 1) - replayed, reordered or dropped record

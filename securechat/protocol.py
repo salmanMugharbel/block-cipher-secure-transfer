@@ -46,7 +46,7 @@ from .crypto_engine import (
     key_check_value,
 )
 
-MAGIC = b"STv1"
+MAGIC = b"STv2"          # v2 = length-padded records (v1 peers are refused)
 LENGTH = struct.Struct(">I")
 MAX_FRAME = 1024 * 1024          # hard cap per frame (DoS protection)
 CHUNK_SIZE = 64 * 1024           # file chunk size (plaintext bytes per record)
