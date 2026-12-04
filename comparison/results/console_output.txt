@@ -1,0 +1,165 @@
+Block cipher (AES) vs stream cipher (ChaCha20) - client-side comparison
+Machine : Windows 11 AMD64, 8 logical CPUs - Intel64 Family 6 Model 142 Stepping 11, GenuineIntel
+Python  : 3.14.7, cryptography 50.0.2 (OpenSSL 4.0.3 29 Sep 2026)
+Date    : 2026-12-04 16:14
+
+  Cipher              Family   Unit      Nonce/IV  Tag   Authenticated
+  AES-256-CBC         block    16 B      16 B      0 B   no
+  ChaCha20            stream   1 B       16 B      0 B   no
+  AES-256-GCM         block    16 B      12 B      16 B  yes
+  ChaCha20-Poly1305   stream   1 B       12 B      16 B  yes
+
+============================================================================================
+  TEST 1 - SPEED: encryption and decryption throughput on the client (MB/s, higher = better)
+============================================================================================
+  Data size | AES-256-CBC enc/dec | ChaCha20 enc/dec    | AES-256-GCM enc/dec | ChaCha20-Poly1305 enc/dec
+  ----------+---------------------+---------------------+---------------------+--------------------------
+  64 B      |        7 /        7 |        8 /        8 |       17 /       17 |       17 /       17      
+  1 KiB     |       83 /       92 |      118 /      116 |      253 /      261 |      242 /      239      
+  64 KiB    |      761 /    1,658 |    1,803 /    1,779 |    2,620 /    2,637 |    1,603 /    1,438      
+  1 MiB     |      394 /      455 |    1,419 /    1,351 |    1,554 /    1,503 |      990 /    1,056      
+  16 MiB    |      403 /      457 |    1,056 /    1,322 |    1,522 /    1,550 |    1,061 /    1,069      
+
+  Small messages (64 B chat message): encryptions per second
+    AES-256-CBC             102,796 messages/s   (9.73 microseconds each)
+    ChaCha20                133,824 messages/s   (7.47 microseconds each)
+    AES-256-GCM             301,769 messages/s   (3.31 microseconds each)
+    ChaCha20-Poly1305       297,376 messages/s   (3.36 microseconds each)
+
+  NOTE: this CPU has AES hardware instructions (AES-NI), so AES runs in silicon.
+  ChaCha20 is pure software (SIMD) and is the faster choice on CPUs WITHOUT AES-NI
+  (phones, routers, IoT clients) - see the software-only check below.
+
+============================================================================================
+  TEST 1b - SPEED without hardware acceleration (pure-Python AES vs ChaCha20, same 64 KiB)
+============================================================================================
+  Implementation                              | Time for 64 KiB (s) | Speed (KiB/s)
+  --------------------------------------------+---------------------+--------------
+  AES-256, from scratch (aes_explained.py)    | 5.57                | 11.5         
+  ChaCha20, from scratch (RFC 8439, verified) | 0.17                | 368.2        
+
+  Without hardware help ChaCha20 is 32.1x FASTER than AES: it only uses add, rotate and XOR,
+  while AES needs S-box look-ups and GF(2^8) multiplications in every one of its 14 rounds.
+
+============================================================================================
+  TEST 2 - MEMORY: ciphertext size, client RAM and buffering
+============================================================================================
+  2a. Bytes sent on the network for one message (nonce/IV + ciphertext + tag)
+  Plaintext | AES-256-CBC  | ChaCha20     | AES-256-GCM  | ChaCha20-Poly1305
+  ----------+--------------+--------------+--------------+------------------
+  1 B       |     32 (+31) |     17 (+16) |     29 (+28) |     29 (+28)     
+  15 B      |     32 (+17) |     31 (+16) |     43 (+28) |     43 (+28)     
+  16 B      |     48 (+32) |     32 (+16) |     44 (+28) |     44 (+28)     
+  17 B      |     48 (+31) |     33 (+16) |     45 (+28) |     45 (+28)     
+  100 B     |    128 (+28) |    116 (+16) |    128 (+28) |    128 (+28)     
+  1000 B    |   1024 (+24) |   1016 (+16) |   1028 (+28) |   1028 (+28)     
+  64 KiB    |  65568 (+32) |  65552 (+16) |  65564 (+28) |  65564 (+28)     
+
+  Block cipher (CBC) must PAD the last block to 16 bytes: 1 B -> 16 B, 16 B -> 32 B (a full
+  extra block). The stream cipher ciphertext is always EXACTLY as long as the plaintext.
+
+  2b. Buffering - client types 'HELLO' one key press at a time (incremental encryptor):
+    AES-256-CBC        bytes of ciphertext after each key press: [0, 0, 0, 0, 0]  -> held back until 16 bytes are collected
+    ChaCha20           bytes of ciphertext after each key press: [1, 1, 1, 1, 1]  -> sent instantly
+    AES-256-GCM        bytes of ciphertext after each key press: [1, 1, 1, 1, 1]  -> sent instantly
+    ChaCha20-Poly1305  one-shot API only (encrypts a complete message)
+  A stream cipher can send every byte immediately; a CBC block cipher must buffer a whole
+  16-byte block (or pad it), which adds latency and wire bytes for interactive data.
+  (AES-GCM also outputs byte-by-byte, because GCM runs AES in COUNTER mode = as a stream.)
+
+  2c. Peak client RAM (Python heap, tracemalloc) to encrypt a 64 MiB file
+  Cipher            | Whole file at once | 64 KiB records
+  ------------------+--------------------+---------------
+  AES-256-CBC       |  128.00 MiB        |   192.9 KiB   
+  ChaCha20          |   64.00 MiB        |   129.0 KiB   
+  AES-256-GCM       |   64.00 MiB        |   128.5 KiB   
+  ChaCha20-Poly1305 |   64.00 MiB        |   128.5 KiB   
+  Encrypting the whole file needs a full-size output buffer (plus a padded copy for CBC).
+  Encrypting in records keeps client memory tiny for every cipher.
+
+  2d. Internal state of the algorithm (from the specifications)
+  Algorithm         | Key schedule                      | Working state         | Look-up tables                                  
+  ------------------+-----------------------------------+-----------------------+-------------------------------------------------
+  AES-256 (block)   | 32 B key -> 15 round keys = 240 B | 16 B block state      | + 256 B S-box (+4 KiB T-tables in fast software)
+  ChaCha20 (stream) | 32 B key used directly            | 64 B state (16 words) | no tables                                       
+
+============================================================================================
+  TEST 3 - RELIABILITY: what happens to the data when something goes wrong
+============================================================================================
+  3a. ONE BIT flipped in ciphertext byte 1000 of a 4 KiB message (transmission noise)
+  Cipher            | Plaintext bytes damaged | Result                                      
+  ------------------+-------------------------+---------------------------------------------
+  AES-256-CBC       | 17 byte(s)              | accepted silently - corrupted data delivered
+  ChaCha20          | 1 byte(s)               | accepted silently - corrupted data delivered
+  AES-256-GCM       | -                       | REJECTED - tag check failed, error detected 
+  ChaCha20-Poly1305 | -                       | REJECTED - tag check failed, error detected 
+  Block cipher CBC: 1 flipped bit destroys the WHOLE 16-byte block + 1 bit in the next one
+  (error propagation). Stream cipher: exactly 1 bit wrong (no error propagation).
+
+  3b. A byte is LOST in transit (byte 1000 deleted) - can the receiver resynchronise?
+  Cipher            | Correct bytes | Result                                                                                                      
+  ------------------+---------------+-------------------------------------------------------------------------------------------------------------
+  AES-256-CBC       | 4064/4080     | length no longer a multiple of 16 -> cannot decrypt; if a whole 16 B block is lost: self-sync, only 16 B bad
+  ChaCha20          | 1005/4095     | every byte after the loss is garbage (3090 B)                                                               
+  AES-256-GCM       | -             | REJECTED - loss detected, ask client to resend                                                              
+  ChaCha20-Poly1305 | -             | REJECTED - loss detected, ask client to resend                                                              
+  A synchronous stream cipher loses sync forever after a lost byte; CBC recovers after
+  one damaged block. In practice TCP prevents loss and AEAD detects it.
+
+  3c. 2000 random single-bit modifications per cipher - how many are DETECTED?
+  Cipher            | Detected  | Detection rate
+  ------------------+-----------+---------------
+  AES-256-CBC       | 15/2000   |   0.75 %      
+  ChaCha20          | 0/2000    |   0.00 %      
+  AES-256-GCM       | 2000/2000 | 100.00 %      
+  ChaCha20-Poly1305 | 2000/2000 | 100.00 %      
+  Without authentication the receiver cannot tell that data was changed (CBC only notices
+  when the padding in the last block happens to break). AEAD modes detect 100 %.
+
+  3d. Targeted attack: attacker knows the text 'PAY 0100 USD TO BOB' and wants 'PAY 9999 ...'
+  Cipher            | Server decrypts          | Outcome       
+  ------------------+--------------------------+---------------
+  AES-256-CBC       | PAY 9999 USD TO BOB      | ATTACK WORKED 
+  ChaCha20          | PAY 9999 USD TO BOB      | ATTACK WORKED 
+  AES-256-GCM       | <REJECTED: tag mismatch> | attack blocked
+  ChaCha20-Poly1305 | <REJECTED: tag mismatch> | attack blocked
+  Both unauthenticated modes are MALLEABLE: ChaCha20 for any byte, CBC through the IV.
+  Authentication (GCM / Poly1305) is what makes either family reliable against attackers.
+
+  3e. Client bug: the SAME key and nonce/IV are used for two messages
+  Cipher            | Family | What the attacker learns (knowing message 1)                                          
+  ------------------+--------+---------------------------------------------------------------------------------------
+  AES-256-CBC       | block  | only shows the first 1 blocks (16 B) are equal; rest stays secret                     
+  ChaCha20          | stream | attacker recovers p2 completely: 'Meeting at 10:00 in room 214, budget is 5000 dollar'
+  AES-256-GCM       | block  | attacker recovers p2 completely: 'Meeting at 10:00 in room 214, budget is 5000 dollar'
+  ChaCha20-Poly1305 | stream | attacker recovers p2 completely: 'Meeting at 10:00 in room 214, budget is 5000 dollar'
+  Keystream reuse is catastrophic for stream ciphers (and for AES-GCM, which runs AES as a
+  stream in counter mode). The previous project avoids it with a never-repeating counter nonce.
+
+============================================================================================
+  TEST 4 - CLIENT EXAMPLE: client encrypts a 100 MiB file and sends it to a TCP server
+============================================================================================
+  Cipher            | Family | Time (s) | MB/s | Extra bytes on wire | Client peak RAM | SHA-256 OK
+  ------------------+--------+----------+------+---------------------+-----------------+-----------
+  AES-256-CBC       | block  | 0.645    | 155  | 57,604 B (0.05 %)   | 647 KiB         | yes       
+  ChaCha20          | stream | 0.514    | 194  | 32,004 B (0.03 %)   | 514 KiB         | yes       
+  AES-256-GCM       | block  | 0.464    | 215  | 51,204 B (0.05 %)   | 514 KiB         | yes       
+  ChaCha20-Poly1305 | stream | 0.487    | 205  | 51,204 B (0.05 %)   | 514 KiB         | yes       
+  (both processes on one PC: this measures the software cost - encryption, framing,
+   socket copies and server-side decryption + hashing)
+
+============================================================================================
+  SUMMARY
+============================================================================================
+  Criterion                      | Block cipher (AES)              | Stream cipher (ChaCha20)       | Winner      
+  -------------------------------+---------------------------------+--------------------------------+-------------
+  Speed, AES-NI CPU (large data) | GCM 1,522 MB/s, CBC 403         | Poly1305 1,061 MB/s, raw 1,056 | AES-GCM     
+  Speed, no hardware support     | 11 KiB/s                        | 368 KiB/s                      | ChaCha20    
+  Client file transfer           | GCM 215 MB/s                    | Poly1305 205 MB/s              | AES-GCM     
+  Ciphertext size                | padded to 16 B (CBC) + IV       | = plaintext + nonce            | Stream      
+  Buffering / latency            | waits for a 16 B block (CBC)    | byte by byte                   | Stream      
+  Algorithm memory               | 240 B round keys + S-box/tables | 64 B state, no tables          | Stream      
+  Bit error in transit           | 16 B block + 1 bit damaged      | 1 bit damaged                  | Stream      
+  Lost data (sync)               | recovers after 1 block          | lost for the rest              | Block       
+  Nonce/IV reuse                 | leaks only equal blocks         | whole message exposed          | Block       
+  Tamper detection               | only with GCM (100 %)           | only with Poly1305 (100 %)     | Equal (AEAD)

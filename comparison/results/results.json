@@ -1,0 +1,291 @@
+{
+  "speed": {
+    "throughput": {
+      "AES-256-CBC": {
+        "64": {
+          "encrypt": 6.659488182873899,
+          "decrypt": 6.990319163597673
+        },
+        "1024": {
+          "encrypt": 83.10816990362935,
+          "decrypt": 92.05996382853249
+        },
+        "65536": {
+          "encrypt": 760.585449554763,
+          "decrypt": 1658.0000973239294
+        },
+        "1048576": {
+          "encrypt": 394.4295934894766,
+          "decrypt": 455.4439514713553
+        },
+        "16777216": {
+          "encrypt": 403.1578599238823,
+          "decrypt": 456.5765572661333
+        }
+      },
+      "ChaCha20": {
+        "64": {
+          "encrypt": 8.453129635301634,
+          "decrypt": 7.65542088706971
+        },
+        "1024": {
+          "encrypt": 118.29916449456321,
+          "decrypt": 116.13172860399233
+        },
+        "65536": {
+          "encrypt": 1802.9759539887266,
+          "decrypt": 1778.910302755078
+        },
+        "1048576": {
+          "encrypt": 1419.1485108926026,
+          "decrypt": 1351.041966158779
+        },
+        "16777216": {
+          "encrypt": 1055.8738758635477,
+          "decrypt": 1322.2152659009057
+        }
+      },
+      "AES-256-GCM": {
+        "64": {
+          "encrypt": 17.355544345024928,
+          "decrypt": 16.99539172217182
+        },
+        "1024": {
+          "encrypt": 253.28767598741277,
+          "decrypt": 261.30316101522146
+        },
+        "65536": {
+          "encrypt": 2620.110515874321,
+          "decrypt": 2637.43494327816
+        },
+        "1048576": {
+          "encrypt": 1554.3310252488934,
+          "decrypt": 1503.2947487696365
+        },
+        "16777216": {
+          "encrypt": 1522.2467837599047,
+          "decrypt": 1550.4501958255562
+        }
+      },
+      "ChaCha20-Poly1305": {
+        "64": {
+          "encrypt": 17.48555501301023,
+          "decrypt": 17.004490286660157
+        },
+        "1024": {
+          "encrypt": 242.23527843873183,
+          "decrypt": 239.12497379135445
+        },
+        "65536": {
+          "encrypt": 1602.5357936480495,
+          "decrypt": 1438.3863209463589
+        },
+        "1048576": {
+          "encrypt": 989.7396984569999,
+          "decrypt": 1055.9173173417237
+        },
+        "16777216": {
+          "encrypt": 1061.2201312135142,
+          "decrypt": 1068.5663401599309
+        }
+      }
+    },
+    "small_msg_ops": {
+      "AES-256-CBC": 102796.2040837475,
+      "ChaCha20": 133823.99632001237,
+      "AES-256-GCM": 301769.3964614602,
+      "ChaCha20-Poly1305": 297375.5267273026
+    }
+  },
+  "software": {
+    "AES-256 (pure Python)": 11.481676849389283,
+    "ChaCha20 (pure Python)": 368.1664848834329,
+    "ratio_chacha_over_aes": 32.06556757456694
+  },
+  "memory": {
+    "wire_bytes": {
+      "AES-256-CBC": {
+        "1": 32,
+        "15": 32,
+        "16": 48,
+        "17": 48,
+        "100": 128,
+        "1000": 1024,
+        "65536": 65568
+      },
+      "ChaCha20": {
+        "1": 17,
+        "15": 31,
+        "16": 32,
+        "17": 33,
+        "100": 116,
+        "1000": 1016,
+        "65536": 65552
+      },
+      "AES-256-GCM": {
+        "1": 29,
+        "15": 43,
+        "16": 44,
+        "17": 45,
+        "100": 128,
+        "1000": 1028,
+        "65536": 65564
+      },
+      "ChaCha20-Poly1305": {
+        "1": 29,
+        "15": 43,
+        "16": 44,
+        "17": 45,
+        "100": 128,
+        "1000": 1028,
+        "65536": 65564
+      }
+    },
+    "buffering": {
+      "AES-256-CBC": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ChaCha20": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "AES-256-GCM": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "ram": {
+      "AES-256-CBC": {
+        "whole": 134218362,
+        "chunked": 197556
+      },
+      "ChaCha20": {
+        "whole": 67109553,
+        "chunked": 132075
+      },
+      "AES-256-GCM": {
+        "whole": 67109041,
+        "chunked": 131559
+      },
+      "ChaCha20-Poly1305": {
+        "whole": 67109041,
+        "chunked": 131559
+      }
+    },
+    "state": [
+      [
+        "AES-256 (block)",
+        "32 B key -> 15 round keys = 240 B",
+        "16 B block state",
+        "+ 256 B S-box (+4 KiB T-tables in fast software)"
+      ],
+      [
+        "ChaCha20 (stream)",
+        "32 B key used directly",
+        "64 B state (16 words)",
+        "no tables"
+      ]
+    ]
+  },
+  "reliability": {
+    "bit_flip": {
+      "AES-256-CBC": {
+        "bad_bytes": 17,
+        "verdict": "accepted silently - corrupted data delivered"
+      },
+      "ChaCha20": {
+        "bad_bytes": 1,
+        "verdict": "accepted silently - corrupted data delivered"
+      },
+      "AES-256-GCM": {
+        "bad_bytes": 0,
+        "verdict": "REJECTED - tag check failed, error detected"
+      },
+      "ChaCha20-Poly1305": {
+        "bad_bytes": 0,
+        "verdict": "REJECTED - tag check failed, error detected"
+      }
+    },
+    "byte_loss": {
+      "AES-256-CBC": {
+        "correct_bytes": 4064,
+        "note": "length no longer a multiple of 16 -> cannot decrypt; if a whole 16 B block is lost: self-sync, only 16 B bad"
+      },
+      "ChaCha20": {
+        "correct_bytes": 1005,
+        "note": "every byte after the loss is garbage (3090 B)"
+      },
+      "AES-256-GCM": {
+        "correct_bytes": 0,
+        "note": "REJECTED - loss detected, ask client to resend"
+      },
+      "ChaCha20-Poly1305": {
+        "correct_bytes": 0,
+        "note": "REJECTED - loss detected, ask client to resend"
+      }
+    },
+    "detection": {
+      "AES-256-CBC": 15,
+      "ChaCha20": 0,
+      "AES-256-GCM": 2000,
+      "ChaCha20-Poly1305": 2000
+    },
+    "trials": 2000,
+    "attack": {
+      "AES-256-CBC": "PAY 9999 USD TO BOB",
+      "ChaCha20": "PAY 9999 USD TO BOB",
+      "AES-256-GCM": "<REJECTED: tag mismatch>",
+      "ChaCha20-Poly1305": "<REJECTED: tag mismatch>"
+    },
+    "nonce_reuse": {
+      "AES-256-CBC": "only shows the first 1 blocks (16 B) are equal; rest stays secret",
+      "ChaCha20": "attacker recovers p2 completely: 'Meeting at 10:00 in room 214, budget is 5000 dollar'",
+      "AES-256-GCM": "attacker recovers p2 completely: 'Meeting at 10:00 in room 214, budget is 5000 dollar'",
+      "ChaCha20-Poly1305": "attacker recovers p2 completely: 'Meeting at 10:00 in room 214, budget is 5000 dollar'"
+    }
+  },
+  "transfer": {
+    "AES-256-CBC": {
+      "seconds": 0.6453474999998434,
+      "mbps": 154.95527603349245,
+      "ok": true,
+      "wire": 104915204,
+      "overhead": 57604,
+      "client_peak": 662203
+    },
+    "ChaCha20": {
+      "seconds": 0.5144501999993736,
+      "mbps": 194.38227451388252,
+      "ok": true,
+      "wire": 104889604,
+      "overhead": 32004,
+      "client_peak": 526828
+    },
+    "AES-256-GCM": {
+      "seconds": 0.4642217000000528,
+      "mbps": 215.41431604767425,
+      "ok": true,
+      "wire": 104908804,
+      "overhead": 51204,
+      "client_peak": 526704
+    },
+    "ChaCha20-Poly1305": {
+      "seconds": 0.4871798000003764,
+      "mbps": 205.26302609410885,
+      "ok": true,
+      "wire": 104908804,
+      "overhead": 51204,
+      "client_peak": 526704
+    }
+  }
+}
