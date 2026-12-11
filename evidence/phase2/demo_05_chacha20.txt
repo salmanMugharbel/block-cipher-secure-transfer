@@ -1,0 +1,27 @@
+[DEMO  ] ======== STEP 5 (P4): negotiate the ChaCha20-Poly1305 stream cipher instead of AES-GCM ========
+[CLIENT] Connecting to 127.0.0.1:16755 ...
+[SERVER] [127.0.0.1:16757] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16757] Handshake complete - session 8c3cb8c017c6caec
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: ChaCha20-Poly1305  (client offered: ChaCha20-Poly1305)
+[SERVER]     signature  : 192e3e35 91afa68d b943ec30 4eabaf31 ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=c43e72aa84b8  s2c KCV=91005bedf547
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : ChaCha20-Poly1305  (negotiated; offered ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 8c3cb8c017c6caec
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=c43e72aa84b8  s2c KCV=91005bedf547
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] >>> TEXT record #0: encrypted with ChaCha20-Poly1305 and sent
+[CLIENT]   plaintext  : 'This message travels under ChaCha20-Poly1305.'
+[CLIENT]   padding    : 45 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[SERVER] [127.0.0.1:16757] <<< Encrypted TEXT record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 45 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : 'This message travels under ChaCha20-Poly1305.'
+[SERVER] [127.0.0.1:16757] >>> Sending encrypted ACK #1: ok
+[CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "text", "bytes": 45, "sha256": "a1eb5c3455063345d6f73838455c2edb54004d5a1878ae81a3a23e9c0a12b557", "note": "message authenticated and decrypted by server"}
+[CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (a1eb5c3455063345d6f73838...)
+[CLIENT] Disconnected.

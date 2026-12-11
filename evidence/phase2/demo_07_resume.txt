@@ -1,0 +1,105 @@
+[DEMO  ] ======== STEP 7 (P1): resumable upload - the connection drops at 40%, the client reconnects ========
+[CLIENT] Connecting to 127.0.0.1:16755 ...
+[SERVER] [127.0.0.1:16759] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16759] Handshake complete - session 9a5be0c213458ed5
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : e185faaa fabdf2ee 900b21b6 66a6748c ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=b672adfb126d  s2c KCV=23b63499f85d
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 9a5be0c213458ed5
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=b672adfb126d  s2c KCV=23b63499f85d
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Sending file 'random_1MB.bin' (1000000 bytes, 16 encrypted chunk record(s), SHA-256 c5cc800ca6154785...)
+[CLIENT] >>> FILE_START record #0: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : '{"name": "random_1MB.bin", "size": 1000000, "sha256": "c5cc800ca61547851cadbe6199cad1bdc56490d5e28d8432d8a33dbdab9e30cb"}'
+[CLIENT]   padding    : 121 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[SERVER] [127.0.0.1:16759] <<< Encrypted FILE_START record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 121 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : '{"name": "random_1MB.bin", "size": 1000000, "sha256": "c5cc800ca61547851cadbe6199cad1bdc56490d5e28d8432d8a33dbdab9e30cb"}'
+[SERVER] [127.0.0.1:16759]     receiving file 'random_1MB.bin' (1000000 bytes)
+[SERVER] [127.0.0.1:16759] >>> Sending encrypted ACK #1: ok
+[CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "file_start", "offset": 0, "resumed": false}
+[CLIENT] >>> FILE_CHUNK 1/16 record #1: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : <binary data, 65536 bytes: a7b40313 e61dcdfe fda25766 ba6b9684 ... (+65520 more bytes)>
+[CLIENT]   padding    : 65536 plaintext bytes -> 65792 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 65821 bytes = 4 length + 9 header + 65792 ciphertext + 16 tag
+[CLIENT]   ... 65536/1000000 bytes encrypted & sent (1 chunk records, 7%)
+[SERVER] [127.0.0.1:16759] <<< Encrypted FILE_CHUNK record #1 received (65821 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 65536 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : <binary data, 65536 bytes: a7b40313 e61dcdfe fda25766 ba6b9684 ... (+65520 more bytes)>
+[CLIENT]   ... 131072/1000000 bytes encrypted & sent (2 chunk records, 13%)
+[CLIENT]   ... 196608/1000000 bytes encrypted & sent (3 chunk records, 20%)
+[CLIENT]   ... 262144/1000000 bytes encrypted & sent (4 chunk records, 26%)
+[CLIENT]   ... 327680/1000000 bytes encrypted & sent (5 chunk records, 33%)
+[CLIENT]   ... 393216/1000000 bytes encrypted & sent (6 chunk records, 39%)
+[CLIENT] !! SIMULATED NETWORK FAILURE after 393,216 of 1,000,000 bytes - connection cut
+[SERVER] [127.0.0.1:16759] connection closed by client
+[DEMO  ] Upload interrupted: connection dropped after 393216 bytes
+[CLIENT] Connecting to 127.0.0.1:16755 ...
+[SERVER] [127.0.0.1:16760] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16760] Handshake complete - session 906f87cc2dfcf774
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : d50c602f f2022bd4 ee13db62 fb867d3a ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=cfebfd5a2101  s2c KCV=210acc449455
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 906f87cc2dfcf774
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=cfebfd5a2101  s2c KCV=210acc449455
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Sending file 'random_1MB.bin' (1000000 bytes, 16 encrypted chunk record(s), SHA-256 c5cc800ca6154785...)
+[CLIENT] >>> FILE_START record #0: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : '{"name": "random_1MB.bin", "size": 1000000, "sha256": "c5cc800ca61547851cadbe6199cad1bdc56490d5e28d8432d8a33dbdab9e30cb"}'
+[CLIENT]   padding    : 121 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[SERVER] [127.0.0.1:16760] <<< Encrypted FILE_START record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 121 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : '{"name": "random_1MB.bin", "size": 1000000, "sha256": "c5cc800ca61547851cadbe6199cad1bdc56490d5e28d8432d8a33dbdab9e30cb"}'
+[SERVER] [127.0.0.1:16760]     RESUMING file 'random_1MB.bin': 393,216 of 1,000,000 bytes already received in an earlier session
+[SERVER] [127.0.0.1:16760] >>> Sending encrypted ACK #1: ok
+[CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "file_start", "offset": 393216, "resumed": true}
+[CLIENT] RESUME: server already has 393,216 of 1,000,000 bytes (39%) from the interrupted session - sending only the rest
+[CLIENT] >>> FILE_CHUNK 1/10 record #1: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : <binary data, 65536 bytes: 6b336746 30ea760b 621c13d2 012554a2 ... (+65520 more bytes)>
+[CLIENT]   padding    : 65536 plaintext bytes -> 65792 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 65821 bytes = 4 length + 9 header + 65792 ciphertext + 16 tag
+[CLIENT]   ... 458752/1000000 bytes encrypted & sent (1 chunk records, 46%)
+[SERVER] [127.0.0.1:16760] <<< Encrypted FILE_CHUNK record #1 received (65821 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 65536 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : <binary data, 65536 bytes: 6b336746 30ea760b 621c13d2 012554a2 ... (+65520 more bytes)>
+[CLIENT]   ... 524288/1000000 bytes encrypted & sent (2 chunk records, 52%)
+[CLIENT]   ... 589824/1000000 bytes encrypted & sent (3 chunk records, 59%)
+[CLIENT]   ... 655360/1000000 bytes encrypted & sent (4 chunk records, 66%)
+[CLIENT]   ... 720896/1000000 bytes encrypted & sent (5 chunk records, 72%)
+[CLIENT]   ... 786432/1000000 bytes encrypted & sent (6 chunk records, 79%)
+[CLIENT]   ... 851968/1000000 bytes encrypted & sent (7 chunk records, 85%)
+[CLIENT]   ... 917504/1000000 bytes encrypted & sent (8 chunk records, 92%)
+[CLIENT]   ... 983040/1000000 bytes encrypted & sent (9 chunk records, 98%)
+[CLIENT]   ... 1000000/1000000 bytes encrypted & sent (10 chunk records, 100%)
+[CLIENT] >>> FILE_END record #11: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : (empty)
+[CLIENT]   padding    : 0 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[SERVER] [127.0.0.1:16760] <<< Encrypted FILE_END record #11 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16760]     FILE RECOVERED: random_1MB_1.bin - 1000000 bytes (10 chunk records in this session), SHA-256 c5cc800ca61547851cadbe61... matches
+[SERVER] [127.0.0.1:16760] >>> Sending encrypted ACK #2: ok
+[CLIENT] <<< Server ACK #2 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "file", "saved_as": "random_1MB_1.bin", "size": 1000000, "chunks": 10, "resumed_from": 393216, "sha256": "c5cc800ca61547851cadbe6199cad1bdc56490d5e28d8432d8a33dbdab9e30cb"}
+[CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (c5cc800ca61547851cadbe61...)
+[DEMO  ] Resumed from byte 393,216: only 10 of 16 chunks were sent again; file IDENTICAL
+[SERVER] [127.0.0.1:16760] <<< Encrypted BYE record #12 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16760] client said goodbye - session closed
+[CLIENT] Disconnected.

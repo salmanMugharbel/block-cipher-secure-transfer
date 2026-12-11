@@ -72,15 +72,22 @@ def main() -> None:
     log.unlink(missing_ok=True)
     keys = ROOT / "demo_keys"                       # throw-away development key
     pub = str(keys / "server_identity.pub")
+    ckeys = str(ROOT / "demo_client_keys")          # v3: the client needs an authorized key
+    subprocess.run([PY, str(ROOT / "client.py"), "--client-keys", ckeys, "--show-key"], cwd=ROOT,
+                   check=True, capture_output=True)
+    subprocess.run([PY, str(ROOT / "server.py"), "--keys", str(keys), "--authorize",
+                    str(ROOT / "demo_client_keys" / "client_identity.pub"), "--name", "alice"],
+                   cwd=ROOT, check=True)
     server = subprocess.Popen([PY, str(ROOT / "server.py"), "--port", str(PORT), "--log-file", str(log),
                                "--keys", str(keys), "--insecure-dev"],
                               cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     try:
         wait_port(PORT)
         subprocess.run([PY, str(ROOT / "gui_client.py"), "--port", str(PORT), "--server-key", pub,
-                        "--auto", "--screenshot", str(EVID / "01_gui_client.png")], cwd=ROOT,
+                        "--client-keys", ckeys, "--auto", "--screenshot", str(EVID / "01_gui_client.png")], cwd=ROOT,
                        check=True, timeout=60)
         cli = subprocess.run([PY, str(ROOT / "client.py"), "--port", str(PORT), "--server-key", pub,
+                              "--client-keys", ckeys,
                               "--message", "Hello from the command-line client!",
                               "--file", str(ROOT / "samples" / "secret_report.txt"),
                               "--tamper-test", "--replay-test"],

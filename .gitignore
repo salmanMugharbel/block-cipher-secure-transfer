@@ -12,3 +12,8 @@ samples/random_300KB.bin
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+demo_client_keys/
+client_keys/
+evidence/unauthorized_client/
+samples/random_1MB.bin
+evidence/phase2/*.log

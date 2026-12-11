@@ -1,0 +1,114 @@
+[DEMO  ] ======== STEP 13 (P3): connection limits - a server with 2 session slots and 5 handshakes/min ========
+[SERVER] [127.0.0.1:16771] closed before completing the handshake
+[SERVER] ======== SECURE TRANSFER SERVER (protocol v3) ========
+[SERVER] Listening on 127.0.0.1:16772
+[SERVER] Identity key : Ed25519, public key in demo_keys\server_identity.pub
+[SERVER] Fingerprint  : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[SERVER] Private key  : UNENCRYPTED - development mode only (--insecure-dev)
+[SERVER] Cipher suites: AES-256-GCM, ChaCha20-Poly1305
+[SERVER] Clients      : mutual authentication, 1 key(s) in demo_keys\authorized_clients.txt
+[SERVER] Limits       : 2 concurrent sessions, 5 handshakes/min per IP, handshake timeout 10s
+[SERVER] Re-keying    : every 1,073,741,824 bytes, 1,000,000 records or 3600s per direction
+[SERVER] Files saved to: server_received  (partial uploads kept in .partial/ for resuming)
+[SERVER] Waiting for clients...  (Ctrl+C to stop)
+[CLIENT] Connecting to 127.0.0.1:16772 ...
+[SERVER] [127.0.0.1:16773] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16773] Handshake complete - session 8b95561007f71e8c
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : 4056af3f 11a5df0f b677f58c 6955887c ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=1fa5ee9ee466  s2c KCV=2e80a8a64d02
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 8b95561007f71e8c
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=1fa5ee9ee466  s2c KCV=2e80a8a64d02
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Connecting to 127.0.0.1:16772 ...
+[SERVER] [127.0.0.1:16774] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16774] Handshake complete - session 51c44d52c3178b77
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : 8decbb1a 3cc8ed1e c31a7dd0 263b6a36 ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=9ddc95cac2c5  s2c KCV=40aa7f5386c3
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 51c44d52c3178b77
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=9ddc95cac2c5  s2c KCV=40aa7f5386c3
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Connecting to 127.0.0.1:16772 ...
+[SERVER] [127.0.0.1:16775] REFUSED before handshake - server busy: 2 sessions already active
+[DEMO  ] 3rd client refused: server refused the connection: server busy: 2 sessions already active
+[CLIENT] Disconnected.
+[SERVER] [127.0.0.1:16773] <<< Encrypted BYE record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16773] client said goodbye - session closed
+[CLIENT] Disconnected.
+[SERVER] [127.0.0.1:16774] <<< Encrypted BYE record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16774] client said goodbye - session closed
+[CLIENT] Connecting to 127.0.0.1:16772 ...
+[SERVER] [127.0.0.1:16776] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16776] Handshake complete - session 50af86d3c8156237
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : 89cfcf9c a06b7c15 f86e20ce fe1d910d ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=4ed34c9f1198  s2c KCV=e2d4c47028c4
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 50af86d3c8156237
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=4ed34c9f1198  s2c KCV=e2d4c47028c4
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Disconnected.
+[SERVER] [127.0.0.1:16776] <<< Encrypted BYE record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16776] client said goodbye - session closed
+[CLIENT] Connecting to 127.0.0.1:16772 ...
+[SERVER] [127.0.0.1:16777] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16777] Handshake complete - session 9dea9e68da138874
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : f31c9747 2bee6790 b6e3d59b 5ee2a825 ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=b802ba32b0c0  s2c KCV=241bac228930
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 9dea9e68da138874
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=b802ba32b0c0  s2c KCV=241bac228930
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Disconnected.
+[SERVER] [127.0.0.1:16777] <<< Encrypted BYE record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16777] client said goodbye - session closed
+[CLIENT] Connecting to 127.0.0.1:16772 ...
+[SERVER] [127.0.0.1:16778] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16778] Handshake complete - session 2db83cbd54510577
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : c853a578 1b096658 3c025415 7d72c3b1 ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=4c1af832bbe0  s2c KCV=43c560ce88fc
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 2db83cbd54510577
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=4c1af832bbe0  s2c KCV=43c560ce88fc
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[SERVER] [127.0.0.1:16778] <<< Encrypted BYE record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16778] client said goodbye - session closed
+[CLIENT] Disconnected.
+[CLIENT] Connecting to 127.0.0.1:16772 ...
+[SERVER] [127.0.0.1:16779] REFUSED before handshake - rate limit: more than 5 handshakes per minute
+[DEMO  ] handshake 6 in the same minute refused: server refused the connection: rate limit: more than 5 handshakes per minute

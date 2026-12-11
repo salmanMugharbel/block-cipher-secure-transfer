@@ -1,0 +1,65 @@
+[DEMO  ] ======== STEP 6 (S2): automatic re-keying - limit lowered to 100 KB for the demo (default 1 GiB / 1M records / 1 h) ========
+[SERVER] [127.0.0.1:16757] <<< Encrypted BYE record #1 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16757] client said goodbye - session closed
+[CLIENT] Connecting to 127.0.0.1:16755 ...
+[SERVER] [127.0.0.1:16758] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16758] Handshake complete - session 3c91639503ff604c
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : cd48d312 c93c3b1d 4495c604 39ea150d ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=f8d046dca5ca  s2c KCV=468af990aac3
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 3c91639503ff604c
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=f8d046dca5ca  s2c KCV=468af990aac3
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Sending file 'random_300KB.bin' (300000 bytes, 5 encrypted chunk record(s), SHA-256 60441271c4a7cd0b...)
+[CLIENT] >>> FILE_START record #0: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : '{"name": "random_300KB.bin", "size": 300000, "sha256": "60441271c4a7cd0b2b8fae828aa6d79bc8cb538dbeb3b301cd300fcd0b3f226a"}'
+[CLIENT]   padding    : 122 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[SERVER] [127.0.0.1:16758] <<< Encrypted FILE_START record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 122 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : '{"name": "random_300KB.bin", "size": 300000, "sha256": "60441271c4a7cd0b2b8fae828aa6d79bc8cb538dbeb3b301cd300fcd0b3f226a"}'
+[SERVER] [127.0.0.1:16758]     receiving file 'random_300KB.bin' (300000 bytes)
+[SERVER] [127.0.0.1:16758] >>> Sending encrypted ACK #1: ok
+[CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "file_start", "offset": 0, "resumed": false}
+[CLIENT] >>> FILE_CHUNK 1/5 record #1: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : <binary data, 65536 bytes: ef623d48 7812678a afd6ad84 5c2bd10f ... (+65520 more bytes)>
+[CLIENT]   padding    : 65536 plaintext bytes -> 65792 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 65821 bytes = 4 length + 9 header + 65792 ciphertext + 16 tag
+[CLIENT]   ... 65536/300000 bytes encrypted & sent (1 chunk records, 22%)
+[SERVER] [127.0.0.1:16758] <<< Encrypted FILE_CHUNK record #1 received (65821 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 65536 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : <binary data, 65536 bytes: ef623d48 7812678a afd6ad84 5c2bd10f ... (+65520 more bytes)>
+[CLIENT]   ... 131072/300000 bytes encrypted & sent (2 chunk records, 44%)
+[CLIENT] KEY UPDATE (send): now using key epoch 1 = HKDF(previous key), KCV=e4c771e0f5b3; counter restarted, old key dropped
+[SERVER] [127.0.0.1:16758] KEY UPDATE (receive): switched to key epoch 1 (HKDF of the old key, KCV=e4c771e0f5b3); old key discarded, counter reset
+[CLIENT]   ... 196608/300000 bytes encrypted & sent (3 chunk records, 66%)
+[CLIENT]   ... 262144/300000 bytes encrypted & sent (4 chunk records, 87%)
+[CLIENT] KEY UPDATE (send): now using key epoch 2 = HKDF(previous key), KCV=235544153b04; counter restarted, old key dropped
+[SERVER] [127.0.0.1:16758] KEY UPDATE (receive): switched to key epoch 2 (HKDF of the old key, KCV=235544153b04); old key discarded, counter reset
+[CLIENT]   ... 300000/300000 bytes encrypted & sent (5 chunk records, 100%)
+[CLIENT] >>> FILE_END record #1: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : (empty)
+[CLIENT]   padding    : 0 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[SERVER] [127.0.0.1:16758] <<< Encrypted FILE_END record #1 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16758]     FILE RECOVERED: random_300KB_4.bin - 300000 bytes (5 chunk records in this session), SHA-256 60441271c4a7cd0b2b8fae82... matches
+[SERVER] [127.0.0.1:16758] >>> Sending encrypted ACK #2: ok
+[CLIENT] <<< Server ACK #2 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "file", "saved_as": "random_300KB_4.bin", "size": 300000, "chunks": 5, "resumed_from": 0, "sha256": "60441271c4a7cd0b2b8fae828aa6d79bc8cb538dbeb3b301cd300fcd0b3f226a"}
+[CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (60441271c4a7cd0b2b8fae82...)
+[DEMO  ] 2 key updates during one 300 KB upload; file IDENTICAL on the server
+[SERVER] [127.0.0.1:16758] <<< Encrypted BYE record #2 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 0 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : (empty)
+[SERVER] [127.0.0.1:16758] client said goodbye - session closed
+[CLIENT] Disconnected.

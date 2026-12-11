@@ -1,0 +1,15 @@
+[DEMO  ] ======== STEP 1: connect - mutual authentication + cipher negotiation + key exchange ========
+[CLIENT] Connecting to 127.0.0.1:16755 ...
+[SERVER] [127.0.0.1:16756] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16756] Handshake complete - session 168fc727ffa42fd8
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : 63d0c25e 51bce20d b5f1f23b b71079d3 ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=8fe7b80efe4d  s2c KCV=8d6b09811f62
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 168fc727ffa42fd8
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=8fe7b80efe4d  s2c KCV=8d6b09811f62
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)

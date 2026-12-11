@@ -1,0 +1,5 @@
+[DEMO  ] ======== STEP 8 (S1): a client whose key is NOT authorized tries to connect ========
+[CLIENT] Connecting to 127.0.0.1:16755 ...
+[SERVER] [127.0.0.1:16761] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:16761] CLIENT REJECTED: client key 4997 c790 0814 927e 7d65 aff5 0a79 ed33 is NOT in authorized_clients.txt
+[DEMO  ] Client refused: server refused the connection: client key not authorized

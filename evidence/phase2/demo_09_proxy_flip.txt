@@ -1,0 +1,31 @@
+[DEMO  ] ======== STEP 9 (U2): ATTACK ON THE NETWORK - proxy flips one ciphertext bit in transit ========
+[CLIENT] Connecting to 127.0.0.1:16762 ...
+[SERVER] [127.0.0.1:16764] TCP connection accepted - starting handshake
+[ATTACK] intercepting a new connection -> forwarding to 127.0.0.1:16755
+[ATTACK] [CLIENT -> SERVER #1]    100 B  ClientAuth: client identity key + Ed25519 signature
+[SERVER] [127.0.0.1:16764] Handshake complete - session 72db600f1cb68a3b
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : 67b9a2a2 a3fd251d c6284008 e99e78cf ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=1a7d03c530dc  s2c KCV=06a1e82d660d
+[ATTACK] [SERVER -> CLIENT #1]    285 B  encrypted record type=HANDSHAKE_OK seq=0, 256 ciphertext bytes: db53e73f ff4242d9 a4253663 ... (+260 more bytes)
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : 72db600f1cb68a3b
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=1a7d03c530dc  s2c KCV=06a1e82d660d
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] >>> TEXT record #0: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : 'Transfer $100 to Alice'
+[CLIENT]   padding    : 22 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[ATTACK] [CLIENT -> SERVER #2]    285 B  encrypted record type=TEXT seq=0, 256 ciphertext bytes: 2bf9f524 e75139ff e85cdda7 ... (+260 more bytes)
+[ATTACK] !!! ATTACK - FLIP: changed 1 bit of record 0's ciphertext before forwarding
+[SERVER] [127.0.0.1:16764] !!! INTEGRITY FAILURE: authentication tag mismatch - ciphertext, tag or header was modified
+[SERVER] [127.0.0.1:16764]     the AEAD cipher released NO plaintext. Record rejected, session terminated.
+[SERVER] [127.0.0.1:16764] >>> Sending encrypted ERROR #1: error
+[ATTACK] [SERVER -> CLIENT #2]    285 B  encrypted record type=ERROR seq=1, 256 ciphertext bytes: d96d9364 e11215b6 89e1dd43 ... (+260 more bytes)
+[CLIENT] <<< Server ERROR #1 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "error", "reason": "integrity check failed (AEAD tag mismatch) - record rejected"}
+[DEMO  ] Server rejected the record the proxy modified -> integrity protection works

@@ -1,0 +1,36 @@
+PS> python client.py --port 6097 --cipher chacha20-poly1305 --message "Meeting at 10:00" --message "Transfer $100 to Alice"   (through the proxy)
+[CLIENT] Connecting to 127.0.0.1:6097 ...
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : ChaCha20-Poly1305  (negotiated; offered ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   client X25519 pub  : 35937ebb 9c996c84 aa570ddd 69cc3a67 23e75f0c e116fa26 baa14545 2261801f
+[CLIENT]   server X25519 pub  : 61b3b2dc 33cf4092 2fb20fce ab62f2cd 0cabae5d 8e692007 d23f2496 41dcf34d
+[CLIENT]   server signature   : 589cfa73 231c898b 8c1ebfcb 2e178250 ... (+48 more bytes)
+[CLIENT]   session id         : 3a3d552df114aadd
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=f5ad4ff1a675  s2c KCV=0a6875975c69
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] >>> TEXT record #0: encrypted with ChaCha20-Poly1305 and sent
+[CLIENT]   plaintext  : 'Meeting at 10:00'
+[CLIENT]   padding    : 16 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   nonce (IV) : 43325300 00000000 00000000   (direction prefix + seq 0)
+[CLIENT]   AAD header : 010000000000000000   (type=1, seq=0, authenticated)
+[CLIENT]   ciphertext : 62a2ea07 b61b4dfc f0e3afa7 f9d3c871 78326eb2 c1e33547 3c7f5d31 4873bff8 5ea60662 b303ee01 f7dae3e5 67bb9753 ... (+208 more bytes)
+[CLIENT]   auth tag   : e59891b2 a37af257 594aab75 03e893a7
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
+[CLIENT]   ciphertext : d163d0d5 ce2c8847 7ef114d5 697b63ec 5c2e74cd e9fb0452 195571ce 18fdf7b5 ... (+224 more bytes)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "text", "bytes": 16, "sha256": "51bc9d7c8df7c41f42bec4e0c56391480add5188d2e62cd95df66a95e12324f3", "note": "message authenticated and decrypted by server"}
+[CLIENT] VERIFIED: server's SHA-256 of the decrypted data matches the original (51bc9d7c8df7c41f42bec4e0...)
+[CLIENT] >>> TEXT record #1: encrypted with ChaCha20-Poly1305 and sent
+[CLIENT]   plaintext  : 'Transfer $100 to Alice'
+[CLIENT]   padding    : 22 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   nonce (IV) : 43325300 00000000 00000001   (direction prefix + seq 1)
+[CLIENT]   AAD header : 010000000000000001   (type=1, seq=1, authenticated)
+[CLIENT]   ciphertext : 5da8a685 0a6162be 65ab2aa8 4ccd05cd a75bc0a4 e55e38f6 651ece39 320d922c cb767b09 16068395 38509931 3e684b12 ... (+208 more bytes)
+[CLIENT]   auth tag   : 36a77130 29afe134 e9e13b21 c5cdd966
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[CLIENT] <<< Server ERROR #2 received and decrypted (s2c key)
+[CLIENT]   ciphertext : 269a4a1a 3c4e9410 b5dea640 6db054a1 896b6105 6c45946d ad9f4b9f ffba1a4a ... (+224 more bytes)
+[CLIENT]   plaintext  : {"status": "error", "reason": "integrity check failed (AEAD tag mismatch) - record rejected"}
+[CLIENT] Error: integrity check failed (AEAD tag mismatch) - record rejected

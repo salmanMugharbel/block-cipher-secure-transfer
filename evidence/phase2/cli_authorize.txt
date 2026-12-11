@@ -1,0 +1,14 @@
+PS> python client.py --client-keys evidence\unauthorized_client --message "hi"
+[CLIENT] Connecting to 127.0.0.1:5097 ...
+[CLIENT] Error: server refused the connection: client key not authorized
+[CLIENT] If this client is new, run  python client.py --show-key  and ask the server operator to authorize it.
+
+PS> python client.py --show-key --client-keys demo_client_keys
+[CLIENT] Client identity (Ed25519): 3217b999b3a2a37daaf35fa113893b27dceeb8e5374854e74f50bb05efa5a32f
+[CLIENT] Fingerprint : b54a ea30 2b93 1ed3 2d6a 0a28 7dbf efe7
+[CLIENT] Public key  : demo_client_keys\client_identity.pub
+[CLIENT] Ask the server operator to run:
+[CLIENT]     python server.py --authorize "demo_client_keys\client_identity.pub" --name <your-name>
+
+PS> python server.py --keys demo_keys --authorize demo_client_keys\client_identity.pub --name alice
+Already authorized: alice (b54a ea30 2b93 1ed3 2d6a 0a28 7dbf efe7) in demo_keys\authorized_clients.txt

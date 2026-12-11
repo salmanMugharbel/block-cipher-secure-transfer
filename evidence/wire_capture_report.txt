@@ -1,9 +1,9 @@
 WIRE CAPTURE REPORT - what an eavesdropper on the network sees
 ==================================================================
-Tap position          : between client (port 50649) and server (port 50647)
-Bytes captured        : 2009 client->server, 702 server->client
-Frames client->server : 6 (1 ClientHello + 5 encrypted records)
-pcap written          : evidence/wire_capture.pcap (15 TCP packets) - open in Wireshark
+Tap position          : between client (port 16782) and server (port 16780)
+Bytes captured        : 2112 client->server, 1273 server->client
+Frames client->server : 7 (ClientHello + ClientAuth + 5 encrypted records)
+pcap written          : evidence/wire_capture.pcap (18 TCP packets) - open in Wireshark
 
 1. Plaintext search over every captured byte (expected: 0 hits)
    the secret message                : 0 hit(s)  OK - not visible
@@ -22,7 +22,8 @@ pcap written          : evidence/wire_capture.pcap (15 TCP packets) - open in Wi
    original secret_report.txt    : 5.13 bits/byte
 
 4. The only unencrypted bytes are the public handshake values:
-   ClientHello : 53547632 d76aa971 4742f626 9292a8f7 71a49544 ... (+48 more bytes)   ('STv2' + X25519 public key + random)
+   ClientHello : 53547633 020102c6 05ef8a90 862d4e27 6759cf41 ... (+51 more bytes)   ('STv3' + cipher suites + X25519 key + random)
+   ClientAuth  : 3217b999 b3a2a37d aaf35fa1 13893b27 dceeb8e5 ... (+76 more bytes)   (client Ed25519 public key + signature)
 
 5. First record on the wire (TEXT message, as the eavesdropper sees it):
-   01000000 00000000 0019dfaa 5d253da4 d35aee24 68d479a5 514b0446 982a4590 b0c346dc c0fba142 c641ed3f 7eebfb6d 098035de e71eb09f 70a6b7bc 1fa35eb0 ... (+217 more bytes)
+   01000000 00000000 00779e34 f2ea4b6b e4270a84 d789b57d 20c235d2 b7b164a9 75c45dc7 a3e759a9 65a4205b 672777ee 42aa30f8 2b804fc6 fa8d0926 aae7fa35 ... (+217 more bytes)

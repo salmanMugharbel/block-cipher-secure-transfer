@@ -35,7 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from securechat.client_core import SecureClient  # noqa: E402
+from securechat.client_core import SecureClient, load_client_identity  # noqa: E402
+from securechat.crypto_engine import authorize_client  # noqa: E402
 from securechat.display import Log, hexstr  # noqa: E402
 from securechat.protocol import LENGTH, MAGIC  # noqa: E402
 from server import SecureServer  # noqa: E402
@@ -187,7 +188,11 @@ def main() -> None:
         if kind == "sent":
             logged.append(data["record"])
 
-    client = SecureClient("127.0.0.1", tap.port, ROOT / "demo_keys" / "server_identity.pub", on_event)
+    ckeys = ROOT / "demo_client_keys"
+    ident = load_client_identity(ckeys)
+    authorize_client(ROOT / "demo_keys", ident.public_key().public_bytes_raw(), "alice")
+    client = SecureClient("127.0.0.1", tap.port, ROOT / "demo_keys" / "server_identity.pub", on_event,
+                          client_key_dir=ckeys)
     client.connect()
     client.send_text(SECRET_MESSAGE)
     client.send_file(SAMPLE)
@@ -211,7 +216,7 @@ def main() -> None:
         "any 12-char run of the file": sample_text[200:212],
     }
     frames = split_frames(c2s)
-    records = frames[1:]                           # frame 0 = ClientHello
+    records = frames[2:]                           # frame 0 = ClientHello, 1 = ClientAuth
     found = sum(1 for r in logged if r.wire in records)
 
     lines = [
@@ -219,7 +224,7 @@ def main() -> None:
         "=" * 66,
         f"Tap position          : between client (port {tap.client_port}) and server (port {server.port})",
         f"Bytes captured        : {len(c2s)} client->server, {len(s2c)} server->client",
-        f"Frames client->server : {len(frames)} (1 ClientHello + {len(records)} encrypted records)",
+        f"Frames client->server : {len(frames)} (ClientHello + ClientAuth + {len(records)} encrypted records)",
         f"pcap written          : evidence/{pcap.name} ({n_pkts} TCP packets) - open in Wireshark",
         "",
         "1. Plaintext search over every captured byte (expected: 0 hits)",
@@ -237,7 +242,8 @@ def main() -> None:
         f"   original secret_report.txt    : {entropy(SAMPLE.read_bytes()):.2f} bits/byte",
         "",
         "4. The only unencrypted bytes are the public handshake values:",
-        f"   ClientHello : {hexstr(frames[0], 20)}   ('{MAGIC.decode()}' + X25519 public key + random)",
+        f"   ClientHello : {hexstr(frames[0], 20)}   ('{MAGIC.decode()}' + cipher suites + X25519 key + random)",
+        f"   ClientAuth  : {hexstr(frames[1], 20)}   (client Ed25519 public key + signature)",
         "",
         "5. First record on the wire (TEXT message, as the eavesdropper sees it):",
         f"   {hexstr(records[0], 64)}",

@@ -1,0 +1,16 @@
+[DEMO  ] ======== SUMMARY ========
+[DEMO  ]   [PASS] mutual authentication (server + client verified)
+[DEMO  ]   [PASS] text message recovered exactly
+[DEMO  ]   [PASS] text file identical on server
+[DEMO  ]   [PASS] binary file identical on server
+[DEMO  ]   [PASS] ChaCha20-Poly1305 negotiated and used
+[DEMO  ]   [PASS] re-keying during transfer, file intact
+[DEMO  ]   [PASS] interrupted upload resumed, file intact
+[DEMO  ]   [PASS] unauthorized client rejected
+[DEMO  ]   [PASS] network bit-flip detected
+[DEMO  ]   [PASS] network replay detected
+[DEMO  ]   [PASS] downgrade attack detected
+[DEMO  ]   [PASS] MITM detected
+[DEMO  ]   [PASS] session limit enforced
+[DEMO  ]   [PASS] per-IP rate limit enforced
+[DEMO  ] Transcript saved to evidence\demo_transcript.txt

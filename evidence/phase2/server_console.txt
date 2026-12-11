@@ -1,0 +1,38 @@
+[SERVER] ======== SECURE TRANSFER SERVER (protocol v3) ========
+[SERVER] Listening on 127.0.0.1:5097
+[SERVER] Identity key : Ed25519, public key in demo_keys\server_identity.pub
+[SERVER] Fingerprint  : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[SERVER] Private key  : UNENCRYPTED - development mode only (--insecure-dev)
+[SERVER] Cipher suites: AES-256-GCM, ChaCha20-Poly1305
+[SERVER] Clients      : mutual authentication, 1 key(s) in demo_keys\authorized_clients.txt
+[SERVER] Limits       : 32 concurrent sessions, 30 handshakes/min per IP, handshake timeout 10s
+[SERVER] Re-keying    : every 1,073,741,824 bytes, 1,000,000 records or 3600s per direction
+[SERVER] Files saved to: server_received  (partial uploads kept in .partial/ for resuming)
+[SERVER] Waiting for clients...  (Ctrl+C to stop)
+[SERVER] [127.0.0.1:2055] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:2055] closed before completing the handshake
+[SERVER] [127.0.0.1:2056] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:2056] CLIENT REJECTED: client key 4997 c790 0814 927e 7d65 aff5 0a79 ed33 is NOT in authorized_clients.txt
+[SERVER] [127.0.0.1:2059] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:2059] closed before completing the handshake
+[SERVER] [127.0.0.1:2061] TCP connection accepted - starting handshake
+[SERVER] [127.0.0.1:2061] Handshake complete - session 3a3d552df114aadd
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: ChaCha20-Poly1305  (client offered: ChaCha20-Poly1305)
+[SERVER]     client X25519: 35937ebb 9c996c84 aa570ddd 69cc3a67 23e75f0c e116fa26 baa14545 2261801f
+[SERVER]     server X25519: 61b3b2dc 33cf4092 2fb20fce ab62f2cd 0cabae5d 8e692007 d23f2496 41dcf34d
+[SERVER]     signature  : 589cfa73 231c898b 8c1ebfcb 2e178250 ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=f5ad4ff1a675  s2c KCV=0a6875975c69
+[SERVER] [127.0.0.1:2061] <<< Encrypted TEXT record #0 received (285 bytes on the wire)
+[SERVER]     AAD header : 010000000000000000  (type=1, seq=0)
+[SERVER]     nonce (IV) : 43325300 00000000 00000000
+[SERVER]     ciphertext : 62a2ea07 b61b4dfc f0e3afa7 f9d3c871 78326eb2 c1e33547 3c7f5d31 4873bff8 5ea60662 b303ee01 f7dae3e5 67bb9753 ... (+208 more bytes)
+[SERVER]     auth tag   : e59891b2 a37af257 594aab75 03e893a7
+[SERVER]     AEAD tag   : VERIFIED -> 16 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : 'Meeting at 10:00'
+[SERVER] [127.0.0.1:2061] >>> Sending encrypted ACK #1: ok
+[SERVER]     ciphertext : d163d0d5 ce2c8847 7ef114d5 697b63ec 5c2e74cd e9fb0452 195571ce 18fdf7b5 ... (+224 more bytes)
+[SERVER] [127.0.0.1:2061] !!! INTEGRITY FAILURE: authentication tag mismatch - ciphertext, tag or header was modified
+[SERVER] [127.0.0.1:2061]     the AEAD cipher released NO plaintext. Record rejected, session terminated.
+[SERVER] [127.0.0.1:2061] >>> Sending encrypted ERROR #2: error
+[SERVER]     ciphertext : 269a4a1a 3c4e9410 b5dea640 6db054a1 896b6105 6c45946d ad9f4b9f ffba1a4a ... (+224 more bytes)

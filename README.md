@@ -14,7 +14,13 @@ the AES block cipher in GCM mode**, sends **only ciphertext** over a TCP connect
 | Nonce / IV | 96-bit, `direction prefix (4 B) ‖ 64-bit counter`, **never repeats** under a key |
 | Length hiding (v2) | Every plaintext is padded to a 256-byte bucket before encryption |
 | Key at rest (v2) | Server private key **encrypted with a passphrase by default** |
-| Quality (v2) | 28 tests, GitHub Actions CI (Windows + Linux), ruff, mypy, coverage, benchmarks, wire capture |
+| Quality (v2) | GitHub Actions CI (Windows + Linux), ruff, mypy, coverage, benchmarks, wire capture |
+| Mutual authentication (v3) | Every client has its own **Ed25519 key**; the server accepts only keys in `authorized_clients.txt` |
+| Cipher negotiation (v3) | **AES-256-GCM** or **ChaCha20-Poly1305**, chosen in a signed handshake (downgrade-proof) |
+| Re-keying (v3) | Automatic **key update** after 1 GiB / 1 M records / 1 hour per direction |
+| Robustness (v3) | **Resumable uploads**, worker pool with session limit, per-IP rate limit, handshake timeout |
+| Attack tool (v3) | `tools/attacker_proxy.py`: a man-in-the-middle that flips, replays, drops, reorders and downgrades **on the network** |
+| Tests (v3) | **48** unit + integration tests |
 | Extra protection | Replay/reorder detection, header authenticated as AAD, size limits, path-traversal filtering |
 | Interfaces | Console server, command-line client, **Tkinter GUI client** |
 | Teaching | `aes_explained.py`: AES and GCM implemented from scratch, traced round by round |
@@ -249,9 +255,11 @@ Tkinter ships with the standard Python installer on Windows and macOS. On Debian
 ```bash
 python demo.py
 ```
-Starts the real server and client on a TCP socket and runs 7 steps: handshake, text message,
-text file, 300 KB binary file (5 chunks), tamper attack, replay attack, MITM attack. Ends with a
-PASS/FAIL summary. The transcript is saved to `evidence/demo_transcript.txt`.
+Starts the real server and clients on TCP sockets and runs 13 steps: mutual-auth handshake, text
+message, text file, 300 KB binary file, ChaCha20-Poly1305 negotiation, re-keying, resumed upload,
+unauthorized client, three attacks through the man-in-the-middle proxy (bit flip, replay,
+downgrade), wrong server key and connection limits. Ends with a PASS/FAIL summary (14 checks).
+The transcript is saved to `evidence/demo_transcript.txt`.
 
 ### Option B: separate server and client (two terminals)
 **Terminal 1: server**
@@ -264,8 +272,10 @@ clients). To start without typing, set the passphrase in the environment first, 
 `$env:SERVER_KEY_PASSPHRASE = "..."` in PowerShell. For a quick throw-away test key only:
 `python server.py --insecure-dev --keys demo_keys`.
 
-**Terminal 2: CLI client**
+**Terminal 2: CLI client.** Since v3 the client needs its own key, and the server must know it:
 ```bash
+python client.py --show-key                 # creates client_keys/ and prints the key
+python server.py --authorize client_keys/client_identity.pub --name alice
 python client.py
 ```
 Then type a message and press Enter. Other commands:
@@ -357,7 +367,21 @@ Windows needs Npcap to sniff loopback traffic. To capture live instead:
 1. Install Wireshark with Npcap.
 2. Start a capture on *Adapter for loopback traffic capture* with the filter `tcp.port == 5050`.
 3. Run `python server.py` and `python client.py`, and send a message.
-4. Use *Follow TCP Stream*: only the `STv2` handshake values and random-looking bytes appear.
+4. Use *Follow TCP Stream*: only the `STv3` handshake values and random-looking bytes appear.
+
+## 9. Version 3: Phase 2 improvements
+
+| ID | Improvement | How to see it |
+|---|---|---|
+| S1 | **Mutual authentication.** The client signs the handshake transcript with its Ed25519 key; unknown keys get a `REJECT` | `python client.py --show-key`, `python server.py --authorize ...`; demo step 8 |
+| S2 | **Automatic re-keying.** `KEY_UPDATE` record, next key = HKDF(old key), counter restarts | demo step 6 (limit lowered to 100 KB), `--rekey-bytes` |
+| P1 | **Resumable uploads.** Partial files kept per client + SHA-256; `FILE_START` is answered with the offset | demo step 7 |
+| P3 | **Connection limits.** Fixed worker pool (`--max-sessions`), per-IP handshake rate (`--rate-limit`), 10 s handshake timeout | demo step 13 |
+| P4 | **Cipher-suite negotiation.** AES-256-GCM or ChaCha20-Poly1305, client preference, choice signed | `python client.py --cipher chacha20-poly1305`; demo steps 5 and 11 |
+| U2 | **Man-in-the-middle proxy** for real network attacks | `python tools/attacker_proxy.py --listen 6060 --target 5050 --attack flip:0` |
+
+Protocol magic is now `STv3`; v1/v2 clients are refused. `python tools/phase2_evidence.py`
+regenerates the Phase 2 screenshots in `evidence/phase2/`.
 
 ![GUI client](evidence/01_gui_client.png)
 ![Server console](evidence/02_server_console.png)

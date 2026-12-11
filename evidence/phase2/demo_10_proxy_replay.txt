@@ -1,0 +1,62 @@
+[DEMO  ] ======== STEP 10 (U2): ATTACK ON THE NETWORK - proxy replays a captured file chunk ========
+[CLIENT] Connecting to 127.0.0.1:16765 ...
+[SERVER] [127.0.0.1:16767] TCP connection accepted - starting handshake
+[ATTACK] intercepting a new connection -> forwarding to 127.0.0.1:16755
+[ATTACK] [CLIENT -> SERVER #1]    100 B  ClientAuth: client identity key + Ed25519 signature
+[SERVER] [127.0.0.1:16767] Handshake complete - session afadd2f390664592
+[SERVER]     client     : 'alice' AUTHENTICATED (Ed25519 key b54a ea30 2b93 1ed3..., signature valid)
+[SERVER]     cipher suite: AES-256-GCM  (client offered: AES-256-GCM, ChaCha20-Poly1305)
+[SERVER]     signature  : 77181806 400e544e 55ac639e ff48e377 ... (+48 more bytes)  (Ed25519 over transcript)
+[SERVER]     session keys: HKDF-SHA256 -> 256-bit  c2s KCV=31e6d18ad2fd  s2c KCV=cfce4e1c423d
+[ATTACK] [SERVER -> CLIENT #1]    285 B  encrypted record type=HANDSHAKE_OK seq=0, 256 ciphertext bytes: a9599811 cf0108d4 89d24ac7 ... (+260 more bytes)
+[CLIENT] Handshake complete - server identity VERIFIED (Ed25519 signature valid)
+[CLIENT]   mutual auth        : server ACCEPTED this client as 'alice' (client key b54a ea30 2b93 1ed3...)
+[CLIENT]   cipher suite       : AES-256-GCM  (negotiated; offered AES-256-GCM, ChaCha20-Poly1305)
+[CLIENT]   server fingerprint : 17b5 4120 a22d 31e8 de69 54e2 1493 92eb
+[CLIENT]   session id         : afadd2f390664592
+[CLIENT]   HKDF-SHA256 -> 256-bit keys  c2s KCV=31e6d18ad2fd  s2c KCV=cfce4e1c423d
+[CLIENT]   (keys never leave memory; KCV = one-way check value, safe to display)
+[CLIENT] Sending file 'random_300KB.bin' (300000 bytes, 5 encrypted chunk record(s), SHA-256 60441271c4a7cd0b...)
+[CLIENT] >>> FILE_START record #0: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : '{"name": "random_300KB.bin", "size": 300000, "sha256": "60441271c4a7cd0b2b8fae828aa6d79bc8cb538dbeb3b301cd300fcd0b3f226a"}'
+[CLIENT]   padding    : 122 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[ATTACK] [CLIENT -> SERVER #2]    285 B  encrypted record type=FILE_START seq=0, 256 ciphertext bytes: a4aeeae6 0fd12fef c74b0f78 ... (+260 more bytes)
+[SERVER] [127.0.0.1:16767] <<< Encrypted FILE_START record #0 received (285 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 122 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : '{"name": "random_300KB.bin", "size": 300000, "sha256": "60441271c4a7cd0b2b8fae828aa6d79bc8cb538dbeb3b301cd300fcd0b3f226a"}'
+[SERVER] [127.0.0.1:16767]     receiving file 'random_300KB.bin' (300000 bytes)
+[SERVER] [127.0.0.1:16767] >>> Sending encrypted ACK #1: ok
+[ATTACK] [SERVER -> CLIENT #2]    285 B  encrypted record type=ACK seq=1, 256 ciphertext bytes: 1905082a dfe8405f 800e06d9 ... (+260 more bytes)
+[CLIENT] <<< Server ACK #1 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "ok", "kind": "file_start", "offset": 0, "resumed": false}
+[CLIENT] >>> FILE_CHUNK 1/5 record #1: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : <binary data, 65536 bytes: ef623d48 7812678a afd6ad84 5c2bd10f ... (+65520 more bytes)>
+[CLIENT]   padding    : 65536 plaintext bytes -> 65792 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 65821 bytes = 4 length + 9 header + 65792 ciphertext + 16 tag
+[CLIENT]   ... 65536/300000 bytes encrypted & sent (1 chunk records, 22%)
+[ATTACK] [CLIENT -> SERVER #3]  65821 B  encrypted record type=FILE_CHUNK seq=1, 65792 ciphertext bytes: 0b50a9a3 99964817 0d0fc351 ... (+65796 more bytes)
+[ATTACK] !!! ATTACK - REPLAY: forwarded record 1 TWICE
+[CLIENT]   ... 131072/300000 bytes encrypted & sent (2 chunk records, 44%)
+[ATTACK] [CLIENT -> SERVER #4]  65821 B  encrypted record type=FILE_CHUNK seq=2, 65792 ciphertext bytes: b520b3f5 48908533 28259c32 ... (+65796 more bytes)
+[SERVER] [127.0.0.1:16767] <<< Encrypted FILE_CHUNK record #1 received (65821 bytes on the wire)
+[SERVER]     AEAD tag   : VERIFIED -> 65536 plaintext bytes recovered
+[SERVER]     PLAINTEXT  : <binary data, 65536 bytes: ef623d48 7812678a afd6ad84 5c2bd10f ... (+65520 more bytes)>
+[CLIENT]   ... 196608/300000 bytes encrypted & sent (3 chunk records, 66%)
+[ATTACK] [CLIENT -> SERVER #5]  65821 B  encrypted record type=FILE_CHUNK seq=3, 65792 ciphertext bytes: 83146d90 50437223 76fb77ef ... (+65796 more bytes)
+[SERVER] [127.0.0.1:16767] !!! REPLAY / REORDER DETECTED: unexpected sequence number 1 (expected 2) - replayed, reordered or dropped record
+[SERVER] [127.0.0.1:16767]     Record rejected before decryption, session terminated.
+[SERVER] [127.0.0.1:16767] >>> Sending encrypted ERROR #2: error
+[CLIENT]   ... 262144/300000 bytes encrypted & sent (4 chunk records, 87%)
+[ATTACK] [CLIENT -> SERVER #6]  65821 B  encrypted record type=FILE_CHUNK seq=4, 65792 ciphertext bytes: cc0f8be4 97163983 a6041564 ... (+65796 more bytes)
+[ATTACK] [SERVER -> CLIENT #3]    285 B  encrypted record type=ERROR seq=2, 256 ciphertext bytes: b0561a7d f66203d1 cef3cfdd ... (+260 more bytes)
+[CLIENT]   ... 300000/300000 bytes encrypted & sent (5 chunk records, 100%)
+[ATTACK] [CLIENT -> SERVER #7]  37917 B  encrypted record type=FILE_CHUNK seq=5, 37888 ciphertext bytes: 5eb552b0 53a243bc a9d84a0c ... (+37892 more bytes)
+[CLIENT] >>> FILE_END record #6: encrypted with AES-256-GCM and sent
+[CLIENT]   plaintext  : (empty)
+[CLIENT]   padding    : 0 plaintext bytes -> 256 encrypted bytes (256-byte buckets hide the exact length)
+[CLIENT]   on the wire: 285 bytes = 4 length + 9 header + 256 ciphertext + 16 tag
+[CLIENT] <<< Server ERROR #2 received and decrypted (s2c key)
+[CLIENT]   plaintext  : {"status": "error", "reason": "replay detected - unexpected sequence number 1 (expected 2) - replayed, reordered or dropped record"}
+[ATTACK] [CLIENT -> SERVER #8]    285 B  encrypted record type=FILE_END seq=6, 256 ciphertext bytes: 58bdde1e 0170e8d4 5af428cc ... (+260 more bytes)
+[DEMO  ] Server rejected the duplicated record -> replay protection works

@@ -1,0 +1,7 @@
+[DEMO  ] ======== STEP 11 (U2 + P4): ATTACK ON THE NETWORK - proxy removes AES-256-GCM from the offer ========
+[CLIENT] Connecting to 127.0.0.1:16768 ...
+[SERVER] [127.0.0.1:16770] TCP connection accepted - starting handshake
+[ATTACK] intercepting a new connection -> forwarding to 127.0.0.1:16755
+[ATTACK] !!! ATTACK - DOWNGRADE: removed AES-256-GCM from the ClientHello offer (now [ChaCha20-Poly1305])
+[DEMO  ] Client aborted: server signature INVALID - the peer does not own the pinned server key, or the handshake was modified in transit (man-in-the-middle / downgrade). Connection aborted.
+[SERVER] [127.0.0.1:16770] closed before completing the handshake

@@ -1,0 +1,14 @@
+[ATTACKER] ======== ATTACKER PROXY  127.0.0.1:6097 -> 127.0.0.1:5097  attack=flip:1 ========
+[ATTACKER] intercepting a new connection -> forwarding to 127.0.0.1:5097
+[ATTACKER] connection finished - plaintext 'Transfer $100' seen on the wire: 0 time(s)  (encryption hid it)
+[ATTACKER] intercepting a new connection -> forwarding to 127.0.0.1:5097
+[ATTACKER] [CLIENT -> SERVER #0]     74 B  ClientHello 'STv3', offers [ChaCha20-Poly1305] + X25519 key + random
+[ATTACKER] [SERVER -> CLIENT #0]    133 B  ServerHello: chose ChaCha20-Poly1305 + X25519 key + random + signature
+[ATTACKER] [CLIENT -> SERVER #1]    100 B  ClientAuth: client identity key + Ed25519 signature
+[ATTACKER] [SERVER -> CLIENT #1]    285 B  encrypted record type=HANDSHAKE_OK seq=0, 256 ciphertext bytes: bc1d8ef5 71763506 8595f919 ... (+260 more bytes)
+[ATTACKER] [CLIENT -> SERVER #2]    285 B  encrypted record type=TEXT seq=0, 256 ciphertext bytes: 62a2ea07 b61b4dfc f0e3afa7 ... (+260 more bytes)
+[ATTACKER] [SERVER -> CLIENT #2]    285 B  encrypted record type=ACK seq=1, 256 ciphertext bytes: d163d0d5 ce2c8847 7ef114d5 ... (+260 more bytes)
+[ATTACKER] [CLIENT -> SERVER #3]    285 B  encrypted record type=TEXT seq=1, 256 ciphertext bytes: 5da8a685 0a6162be 65ab2aa8 ... (+260 more bytes)
+[ATTACKER] !!! ATTACK - FLIP: changed 1 bit of record 1's ciphertext before forwarding
+[ATTACKER] [SERVER -> CLIENT #3]    285 B  encrypted record type=ERROR seq=2, 256 ciphertext bytes: 269a4a1a 3c4e9410 b5dea640 ... (+260 more bytes)
+[ATTACKER] connection finished - plaintext 'Transfer $100' seen on the wire: 0 time(s)  (encryption hid it)

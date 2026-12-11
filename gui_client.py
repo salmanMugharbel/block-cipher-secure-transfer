@@ -22,7 +22,8 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from securechat.client_core import SecureClient, ServerRejected, format_event
+from securechat.client_core import DEFAULT_CLIENT_KEYS, SecureClient, ServerRejected, format_event
+from securechat.crypto_engine import parse_suites
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -191,7 +192,9 @@ class App:
 
     def _connect(self):
         self.client = SecureClient(self.host.get().strip(), int(self.port.get()),
-                                   Path(self.keyfile.get()), self._on_event)
+                                   Path(self.keyfile.get()), self._on_event,
+                                   client_key_dir=self.args.client_keys,
+                                   suites=parse_suites(self.args.cipher))
         self.client.connect()
 
     def toggle_connect(self):
@@ -260,6 +263,10 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5050)
     ap.add_argument("--server-key", type=Path, default=BASE_DIR / "keys" / "server_identity.pub")
+    ap.add_argument("--client-keys", type=Path, default=DEFAULT_CLIENT_KEYS,
+                    help="folder with this client's identity key (v3 mutual authentication)")
+    ap.add_argument("--cipher", default="aes-256-gcm,chacha20-poly1305",
+                    help="cipher suites to offer, in preference order")
     ap.add_argument("--auto", action="store_true", help="run a scripted demo")
     ap.add_argument("--screenshot", type=Path, help="with --auto: save a screenshot and exit")
     args = ap.parse_args()

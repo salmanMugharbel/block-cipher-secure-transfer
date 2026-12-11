@@ -1,0 +1,54 @@
+PS> python -m unittest discover -s tests -v
+test_fips197_aes128 (test_securechat.TestEducationalAES.test_fips197_aes128) ... ok
+test_fips197_aes256 (test_securechat.TestEducationalAES.test_fips197_aes256) ... ok
+test_manual_gcm_matches_library (test_securechat.TestEducationalAES.test_manual_gcm_matches_library) ... ok
+test_manual_gcm_rejects_tamper (test_securechat.TestEducationalAES.test_manual_gcm_rejects_tamper) ... ok
+test_file_transfer_multi_chunk (test_securechat.TestEndToEnd.test_file_transfer_multi_chunk) ... ok
+test_mitm_wrong_pinned_key (test_securechat.TestEndToEnd.test_mitm_wrong_pinned_key) ... ok
+test_old_version_client_refused (test_securechat.TestEndToEnd.test_old_version_client_refused) ... ok
+test_replay_rejected (test_securechat.TestEndToEnd.test_replay_rejected) ... ok
+test_tamper_rejected (test_securechat.TestEndToEnd.test_tamper_rejected) ... ok
+test_text_message (test_securechat.TestEndToEnd.test_text_message) ... ok
+test_new_key_is_encrypted (test_securechat.TestKeyAtRest.test_new_key_is_encrypted) ... ok
+test_new_key_without_passphrase_refused (test_securechat.TestKeyAtRest.test_new_key_without_passphrase_refused) ... ok
+test_plaintext_key_is_migrated (test_securechat.TestKeyAtRest.test_plaintext_key_is_migrated) ... ok
+test_same_key_after_reload (test_securechat.TestKeyAtRest.test_same_key_after_reload) ... ok
+test_server_runs_with_encrypted_key (test_securechat.TestKeyAtRest.test_server_runs_with_encrypted_key) ... ok
+test_short_passphrase_refused (test_securechat.TestKeyAtRest.test_short_passphrase_refused) ... ok
+test_wrong_or_missing_passphrase (test_securechat.TestKeyAtRest.test_wrong_or_missing_passphrase) ... ok
+test_bucket_boundary (test_securechat.TestLengthPadding.test_bucket_boundary) ... ok
+test_malformed_padding_rejected (test_securechat.TestLengthPadding.test_malformed_padding_rejected) ... ok
+test_roundtrip_all_lengths (test_securechat.TestLengthPadding.test_roundtrip_all_lengths) ... ok
+test_short_messages_look_identical_in_size (test_securechat.TestLengthPadding.test_short_messages_look_identical_in_size) ... ok
+test_authorized_client_is_named (test_securechat.TestPhase2.test_authorized_client_is_named) ... ok
+test_authorized_list_reloaded_without_restart (test_securechat.TestPhase2.test_authorized_list_reloaded_without_restart) ... ok
+test_chacha20_suite_negotiated (test_securechat.TestPhase2.test_chacha20_suite_negotiated) ... ok
+test_client_preference_order (test_securechat.TestPhase2.test_client_preference_order) ... ok
+test_handshake_timeout (test_securechat.TestPhase2.test_handshake_timeout) ... ok
+test_no_common_suite_rejected (test_securechat.TestPhase2.test_no_common_suite_rejected) ... ok
+test_old_key_rejected_after_rekey (test_securechat.TestPhase2.test_old_key_rejected_after_rekey) ... ok
+test_other_client_cannot_resume_your_upload (test_securechat.TestPhase2.test_other_client_cannot_resume_your_upload) ... ok
+test_parse_suites (test_securechat.TestPhase2.test_parse_suites) ... ok
+test_proxy_downgrade_detected (test_securechat.TestPhase2.test_proxy_downgrade_detected) ... ok
+test_proxy_drop_and_reorder_rejected (test_securechat.TestPhase2.test_proxy_drop_and_reorder_rejected) ... ok
+test_proxy_eavesdrop_sees_no_plaintext (test_securechat.TestPhase2.test_proxy_eavesdrop_sees_no_plaintext) ... ok
+test_proxy_flip_rejected (test_securechat.TestPhase2.test_proxy_flip_rejected) ... ok
+test_proxy_replay_rejected (test_securechat.TestPhase2.test_proxy_replay_rejected) ... ok
+test_rate_limit (test_securechat.TestPhase2.test_rate_limit) ... ok
+test_record_cipher_rekey (test_securechat.TestPhase2.test_record_cipher_rekey) ... ok
+test_rekey_during_file_transfer (test_securechat.TestPhase2.test_rekey_during_file_transfer) ... ok
+test_resume_after_dropped_connection (test_securechat.TestPhase2.test_resume_after_dropped_connection) ... ok
+test_session_limit (test_securechat.TestPhase2.test_session_limit) ... ok
+test_unknown_client_rejected (test_securechat.TestPhase2.test_unknown_client_rejected) ... ok
+test_nonces_unique (test_securechat.TestRecordLayer.test_nonces_unique) ... ok
+test_replay (test_securechat.TestRecordLayer.test_replay) ... ok
+test_roundtrip (test_securechat.TestRecordLayer.test_roundtrip) ... ok
+test_safe_filename (test_securechat.TestRecordLayer.test_safe_filename) ... ok
+test_tampered_ciphertext (test_securechat.TestRecordLayer.test_tampered_ciphertext) ... ok
+test_tampered_header (test_securechat.TestRecordLayer.test_tampered_header) ... ok
+test_wrong_direction_rejected (test_securechat.TestRecordLayer.test_wrong_direction_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 1.269s
+
+OK
